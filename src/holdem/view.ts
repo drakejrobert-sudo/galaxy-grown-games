@@ -1,3 +1,4 @@
+import { connectCasinoDelivery } from '../rooms/casino-delivery';
 import { cardRank, cardSuit } from '../cards/deck';
 import { surfaceNavigation } from '../site-navigation';
 import '../style.css';
@@ -55,9 +56,12 @@ ${surfaceNavigation('Casino Corrupt')}
         </dl>
         <div class="holdem-actions">
           <button type="button" id="holdem-copy" class="holdem-primary">Copy report</button>
+          <button type="button" id="holdem-send" class="holdem-primary" hidden>Send to DM</button>
           <button type="button" id="holdem-new">New session</button>
         </div>
         <p id="holdem-copy-status" role="status"></p>
+        <p id="holdem-send-status" role="status"></p>
+        <p id="holdem-send-help" hidden>Open this game from your seat in Rooms before starting a new session to send its report.</p>
         <label for="holdem-report" id="holdem-report-label" hidden>Settlement report</label>
         <textarea id="holdem-report" rows="5" readonly hidden></textarea>
       </section>
@@ -92,6 +96,10 @@ sceneImage.addEventListener('error', () => { sceneImage.hidden = true; });
 let session: Session | null = null;
 let retry: (() => void) | null = null;
 let unreadable = false;
+const delivery = connectCasinoDelivery('casino-corrupt-holdem', element('send'), element('send-status'), element('send-help'),
+  () => session?.stage === 'showdown' ? session : null,
+  finished => ({ startingGold: buyIn, finalGold: payout(finished), winner: finished.winner }),
+  commit, render);
 const stageLabel = {
   preflop: ['Hole cards dealt.', 'Reveal flop'],
   flop: ['Flop revealed.', 'Reveal turn'],
@@ -127,9 +135,11 @@ function render() {
   opening.hidden = current !== null || unreadable;
   playing.hidden = current === null;
   settlement.hidden = !finished;
+  delivery.render(retry !== null);
   element('storage-error').hidden = retry === null;
   discardButton.hidden = !unreadable;
-  dealButton.disabled = revealButton.disabled = newButton.disabled = retry !== null;
+  dealButton.disabled = revealButton.disabled = retry !== null;
+  newButton.disabled = retry !== null || delivery.sending;
   revealButton.hidden = finished;
   element('pot').hidden = finished;
 
@@ -211,11 +221,11 @@ function restore() {
   }
 }
 
-dealButton.addEventListener('click', () => { if (!session && !retry) commit(openSession()); });
+dealButton.addEventListener('click', () => { if (!session && !retry) commit({ ...openSession(), delivery: delivery.start() }); });
 revealButton.addEventListener('click', () => {
   if (session && session.stage !== 'showdown' && !retry) commit(revealNext(session));
 });
-newButton.addEventListener('click', () => { if (session?.stage === 'showdown' && !retry) commit(null); });
+newButton.addEventListener('click', () => { if (session?.stage === 'showdown' && !retry && !delivery.sending) commit(null); });
 retryButton.addEventListener('click', () => retry?.());
 discardButton.addEventListener('click', () => { if (unreadable) commit(null); });
 element('copy').addEventListener('click', async () => {

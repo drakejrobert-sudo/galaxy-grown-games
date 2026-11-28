@@ -1,3 +1,4 @@
+import { validCasinoDelivery } from '../rooms/casino';
 import { ranks, suits } from '../cards/deck';
 import { affordableWager, handValue, openSession, roundOutcome, type Session } from './rules';
 
@@ -15,7 +16,7 @@ function cards(value: unknown): value is number[] {
 }
 
 function validSession(value: unknown): value is Session {
-  if (!record(value) || typeof value.startingGold !== 'number' || !openSession(value.startingGold) ||
+  if (!record(value) || !validCasinoDelivery(value.delivery) || typeof value.startingGold !== 'number' || !openSession(value.startingGold) ||
       typeof value.balance !== 'number' || !Number.isSafeInteger(value.balance) || value.balance < 0) return false;
 
   const playing = value.phase === 'playing';

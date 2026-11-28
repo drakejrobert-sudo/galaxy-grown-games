@@ -1,0 +1,148 @@
+#app:has(.roulette) {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at top, #331e1c, #141317 46rem);
+}
+.roulette {
+  --felt: #102b23;
+  --brass: #b88c52;
+  --paper: #f9efd7;
+  --pocket-red: #943141;
+  --pocket-black: #232129;
+  --pocket-green: #277358;
+  max-width: 1000px;
+  padding-block: clamp(15px, 3vw, 30px) 36px;
+  color: var(--paper);
+}
+.roulette h1 {
+  margin: 0 0 14px;
+  color: #f3d39b;
+  font: 600 clamp(18px, 3vw, 26px)/1.1 Georgia, serif;
+}
+.roulette h1 span {
+  display: block;
+  margin-top: 4px;
+  color: var(--paper);
+  font-size: clamp(34px, 6vw, 56px);
+  letter-spacing: -.035em;
+}
+.roulette-table {
+  overflow: hidden;
+  border: 2px solid var(--brass);
+  border-radius: 23px 23px 35px 35px;
+  background: var(--felt);
+  box-shadow: 0 5px #4d2b25, 0 10px #2b1918, 0 18px 32px #0008;
+}
+.roulette-scene {
+  position: relative;
+  aspect-ratio: 2.5;
+  background: linear-gradient(#38221d, var(--felt));
+}
+.roulette-scene img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: 36% 4%;
+}
+.roulette-scene::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 26%;
+  background: linear-gradient(transparent, var(--felt));
+  pointer-events: none;
+}
+.roulette-layout {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(14px, 3.5vw, 40px);
+  padding: 0 clamp(12px, 4vw, 38px) clamp(20px, 4vw, 38px);
+  background: radial-gradient(ellipse at 50% 100%, #1c4636, transparent 78%), var(--felt);
+}
+.roulette-wheel-area { min-width: 0; text-align: center; }
+.roulette-wheel {
+  position: relative;
+  container-type: inline-size;
+  width: min(100%, 355px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 5px solid #ad7846;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8d5935, #492a22 65%, #634024);
+  box-shadow: inset 0 0 0 2px #ebbd80, inset 0 0 0 8px #542f1c, 0 4px 15px #06120f;
+}
+.roulette-wheel-ring {
+  position: absolute;
+  inset: 8%;
+  border: 2px solid #f2c78e;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #3b231c;
+  transition: transform 0ms cubic-bezier(.12,.73,.24,1);
+}
+.roulette-wheel-ring span {
+  position: absolute;
+  color: #fff9e4;
+  font: 700 clamp(8px, 3.6cqw, 13px)/1 system-ui, sans-serif;
+  transform: translate(-50%, -50%);
+}
+.roulette-wheel-hub {
+  position: absolute;
+  inset: 29%;
+  border: 2px solid #d7a76a;
+  border-radius: 50%;
+  background: radial-gradient(circle, #f1c78a 0 6%, #ac7545 8% 13%, #3b241d 16% 20%, #704528 22%, #473024 67%, #351f1a 70%);
+  box-shadow: 0 0 0 3px #3a221b, inset 0 0 0 5px #563422;
+}
+.roulette-marker {
+  position: absolute;
+  left: 50%;
+  top: 11%;
+  width: 4.5%;
+  aspect-ratio: 1;
+  border: 1px solid #ac7e4f;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fffefd, #eece9c 75%);
+  box-shadow: 0 2px 3px #050400c9;
+  transform: translate(-50%, -50%);
+}
+.roulette-result { margin: 9px 0 0; color: #ffdc9a; font-weight: 700; }
+.roulette-panel {
+  min-width: 0;
+  padding: clamp(12px, 3vw, 24px);
+  border: 1px solid #b88c5285;
+  border-radius: 14px;
+  background: #0d211deb;
+}
+.roulette-panel h2 { margin: 0 0 10px; font: 600 24px/1.15 Georgia, serif; }
+.roulette-panel p:empty, .roulette-result:empty { display: none; }
+.roulette-panel p, .roulette-panel dd { overflow-wrap: anywhere; }
+.roulette-panel fieldset { padding: 0; border: 0; margin: 0 0 12px; min-inline-size: 0; }
+.roulette-panel :is(label, legend) { display: block; margin: 0 0 5px; color: var(--paper); font-weight: 600; }
+.roulette-panel input, .roulette-panel select { min-height: 44px; width: 100%; margin-bottom: 8px; }
+.roulette-panel :is(input, select, textarea) { background: #102c23; border-color: var(--brass); color: var(--paper); }
+.roulette-panel :is(button, input, textarea, select):focus-visible { outline-color: #ffdfa6; }
+.roulette-panel button { padding-inline: clamp(10px, 3vw, 15px); border-color: var(--brass); background: #2a4539; color: var(--paper); }
+.roulette-panel button:hover { border-color: #ffdb99; }
+.roulette-panel button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px #ffdc9a; }
+.roulette-panel button:disabled { opacity: .65; cursor: default; }
+.roulette-panel button.roulette-primary { background: #f1cc83; color: #261f17; font-weight: 700; }
+.roulette-panel button.bet-red { background: var(--pocket-red); }
+.roulette-panel button.bet-black { background: var(--pocket-black); }
+.roulette-balance { margin: 0 0 10px; color: #ffdc9a; font-weight: 700; }
+.roulette-outside { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; margin-bottom: 10px; text-transform: capitalize; }
+.roulette-outside button { text-transform: capitalize; padding-inline: 3px; }
+.roulette-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.roulette-help { margin: 10px 0 0; color: #decfba; font-size: .9rem; line-height: 1.35; }
+.roulette-panel .error { margin: 0; color: #ffbaa8; }
+.roulette-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; font-size: .9rem; }
+.roulette-totals dd { margin: 4px 0 0; font-weight: 700; }
+#roulette-report { width: 100%; min-height: 0; }
+
+@media (max-width: 660px) {
+  .roulette-layout { grid-template-columns: minmax(0, 1fr); }
+  .roulette-scene { aspect-ratio: 2.25; }
+  .roulette-wheel { width: min(100%, 268px); }
+  .roulette-panel { width: min(100%, 390px); margin-inline: auto; }
+}

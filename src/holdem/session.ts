@@ -1,3 +1,4 @@
+import { validCasinoDelivery } from '../rooms/casino';
 import { ranks, suits } from '../cards/deck';
 import { seats, showdown, stages, type Session, type Stage } from './rules';
 
@@ -15,7 +16,7 @@ function cards(value: unknown, length: number): value is number[] {
 }
 
 function validSession(value: unknown): value is Session {
-  if (!record(value) || !stages.includes(value.stage as Stage) || !cards(value.board, 5) ||
+  if (!record(value) || !validCasinoDelivery(value.delivery) || !stages.includes(value.stage as Stage) || !cards(value.board, 5) ||
       !Array.isArray(value.hands) || value.hands.length !== seats.length ||
       !value.hands.every(hand => cards(hand, 2)) || typeof value.winner !== 'number') return false;
   const allCards = [...value.board, ...value.hands.flat()];

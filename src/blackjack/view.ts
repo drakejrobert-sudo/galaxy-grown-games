@@ -1,3 +1,4 @@
+import { connectCasinoDelivery } from '../rooms/casino-delivery';
 import { cardRank, cardSuit } from '../cards/deck';
 import { surfaceNavigation } from '../site-navigation';
 import '../style.css';
@@ -69,9 +70,12 @@ ${surfaceNavigation('Casino Corrupt')}
         </dl>
         <div class="blackjack-controls">
           <button id="bj-copy" type="button">Copy report</button>
+          <button id="bj-send" type="button" hidden>Send to DM</button>
           <button id="bj-new" type="button">New session</button>
         </div>
         <p id="bj-copy-status" role="status"></p>
+        <p id="bj-send-status" role="status"></p>
+        <p id="bj-send-help" hidden>Open this game from your seat in Rooms before starting a new session to send its report.</p>
         <label for="bj-report" id="bj-report-label" hidden>Settlement report</label>
         <textarea id="bj-report" rows="4" readonly hidden></textarea>
       </section>
@@ -107,6 +111,10 @@ const clearButton = element<HTMLButtonElement>('clear');
 let session: Session | null = null;
 let retry: (() => void) | null = null;
 let unreadable = false;
+const delivery = connectCasinoDelivery('casino-corrupt-blackjack', element('send'), element('send-status'), element('send-help'),
+  () => session?.phase === 'finished' ? session : null,
+  finished => ({ startingGold: finished.startingGold, finalGold: finished.balance / 2 }),
+  commit, render);
 const outcomeMessage: Record<Outcome, string> = {
   blackjack: 'Blackjack! You win.', win: 'You win.', push: 'Push. Your wager was returned.',
   loss: 'Dealer wins.', bust: 'You busted. Dealer wins.',
@@ -145,6 +153,7 @@ function render() {
   opening.hidden = current !== null || unreadable;
   element('playing').hidden = !playing && !ready;
   element('settlement').hidden = !finished;
+  delivery.render(retry !== null);
   element('hands').hidden = !currentHand;
   element('save-error').hidden = retry === null;
   clearButton.hidden = !unreadable;
@@ -153,8 +162,9 @@ function render() {
   element('cash-help').hidden = !playing;
 
   document.querySelectorAll<HTMLButtonElement | HTMLInputElement>(
-    '#bj-opening input, #bj-opening button, #bj-playing input, #bj-playing button, #bj-new',
+    '#bj-opening input, #bj-opening button, #bj-playing input, #bj-playing button',
   ).forEach(control => { control.disabled = retry !== null; });
+  element<HTMLButtonElement>('new').disabled = retry !== null || delivery.sending;
 
   if (ready && Number(wager.value) > available) wager.value = '1';
   if (current) element('balance').textContent = `Current balance: ${current.balance / 2} gp`;
@@ -250,7 +260,7 @@ opening.addEventListener('submit', event => {
   if (session || retry) return;
   const next = openSession(parseGold(gold));
   setError(gold, 'input-error', next ? '' : `Enter a whole number of gp, at least ${minimumOpening}, within the supported balance range.`);
-  if (next) commit(next);
+  if (next) commit({ ...next, delivery: delivery.start() });
 });
 wagerForm.addEventListener('submit', event => {
   event.preventDefault();
@@ -270,7 +280,7 @@ cashButton.addEventListener('click', () => {
 });
 retryButton.addEventListener('click', () => retry?.());
 clearButton.addEventListener('click', () => { if (unreadable) commit(null); });
-element('new').addEventListener('click', () => { if (session?.phase === 'finished' && !retry) commit(null); });
+element('new').addEventListener('click', () => { if (session?.phase === 'finished' && !retry && !delivery.sending) commit(null); });
 element('copy').addEventListener('click', async () => {
   const status = element('copy-status');
   try {

@@ -1,3 +1,4 @@
+import type { CasinoDelivery } from '../rooms/casino';
 import { ranks, shuffleDeck, suits } from '../cards/deck';
 
 export const buyIn = 10_000;
@@ -21,6 +22,7 @@ export interface Deal {
 export interface Session extends Deal {
   stage: Stage;
   winner: number;
+  delivery?: CasinoDelivery;
 }
 
 function straightHigh(values: readonly number[]) {
