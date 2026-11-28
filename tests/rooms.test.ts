@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test, type TestContext } from 'node:test';
 import { roomApi } from '../src/rooms/api';
 import type { HostedRoom, JoinedRoom, RoomList, RoomReport } from '../src/rooms/types';
-import { applyDashboardMigration, roomsDatabase } from './fixtures/rooms-database';
+import { applyCasinoReportMigration, applyDashboardMigration, roomsDatabase } from './fixtures/rooms-database';
 
 const origin = 'https://galaxy.test';
 const path = '/api/rooms';
@@ -13,8 +13,8 @@ const pilot = { id: 'pilot-id', email: 'pilot@example.invalid' };
 const gunner = { id: 'gunner-id', email: 'gunner@example.invalid' };
 const secondDmSession = { ...dm, id: 'other-id' };
 
-function fixture(t: TestContext, codes = ['ABCDEF23', 'BCDEFG34'], includeDashboard = true) {
-  const { database, binding } = roomsDatabase(includeDashboard);
+function fixture(t: TestContext, codes = ['ABCDEF23', 'BCDEFG34'], includeDashboard = true, includeCasinoUpgrade = true) {
+  const { database, binding } = roomsDatabase(includeDashboard, includeCasinoUpgrade);
   t.after(() => database.close());
   let now = start;
   function call(endpoint: string, user: typeof dm | null, method = 'GET', data?: object, from = origin, extra: Record<string, string> = {}) {
@@ -587,4 +587,46 @@ test('casino report storage per seat is capped while accepted sessions can still
   const accepted = reports[results.findIndex(response => response.status === 200)];
   assert.equal((await call(endpoint, pilot, 'POST', accepted)).status, 200);
   assert.equal((await (await call('/casino-reports', dm)).json()).length, 20);
+});
+
+test('all casino reports share the inbox, preserving legacy rows, half-gold, and the poker winner', async (t) => {
+  const { call, create, database, clock } = fixture(t, undefined, true, false);
+  const room = await create();
+  const joined: JoinedRoom = await (await call('/join', pilot, 'POST', { code: room.code, name: 'Frost' })).json();
+  const endpoint = `/${room.id}/seats/${joined.seat.id}/casino-reports`;
+  const legacy = { sessionId: crypto.randomUUID(), game: 'casino-coolio', startingGold: 5, finalGold: 13 };
+  database.prepare(`
+    INSERT INTO casino_reports (seat_id, session_id, game, starting_gold, final_gold, submitted_at)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `).run(joined.seat.id, legacy.sessionId, legacy.game, legacy.startingGold, legacy.finalGold, start);
+  applyCasinoReportMigration(database);
+  const roulette = { sessionId: crypto.randomUUID(), game: 'casino-corrupt-roulette', startingGold: 10, finalGold: 0 };
+  const blackjack = { ...roulette, game: 'casino-corrupt-blackjack', finalGold: 11.5 };
+  const holdem = { ...roulette, game: 'casino-corrupt-holdem', startingGold: 10_000, winner: 2 };
+  const holdemWin = { ...holdem, sessionId: crypto.randomUUID(), finalGold: 40_000, winner: 0 };
+
+  for (const report of [legacy, blackjack, roulette, holdem, holdemWin]) {
+    const saved = await call(endpoint, pilot, 'POST', report);
+    assert.equal(saved.status, 200);
+    assert.deepEqual(await saved.json(), report);
+  }
+  assert.equal((await call(endpoint, pilot, 'POST', { ...blackjack, finalGold: 11 })).status, 409);
+  assert.equal((await call(endpoint, pilot, 'POST', { ...holdem, winner: 3 })).status, 409);
+  for (const invalid of [
+    { ...roulette, finalGold: 0.5 }, { ...roulette, startingGold: 9 }, { ...blackjack, finalGold: 11.25 },
+    { ...holdem, winner: undefined }, { ...holdem, winner: 0 }, { ...holdemWin, startingGold: 10_001 },
+    { ...holdem, finalGold: 40_000 }, { ...holdem, winner: 4 },
+  ]) {
+    assert.equal((await call(endpoint, pilot, 'POST', invalid)).status, 400);
+  }
+  assert.equal((await call(endpoint, gunner, 'POST', roulette)).status, 404);
+  const reports = await (await call('/casino-reports', dm)).json();
+  assert.equal(reports.length, 5);
+  for (const report of [legacy, blackjack, roulette, holdem, holdemWin]) {
+    assert.ok(reports.some((inbox: typeof report) => inbox.sessionId === report.sessionId &&
+      inbox.game === report.game && inbox.startingGold === report.startingGold &&
+      inbox.finalGold === report.finalGold && inbox.winner === report.winner));
+  }
+  clock(room.expiresAt);
+  assert.equal((await call(endpoint, pilot, 'POST', roulette)).status, 404);
 });

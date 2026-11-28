@@ -1,3 +1,4 @@
+import type { CasinoDelivery } from '../rooms/casino';
 import { ranks, shuffleDeck } from '../cards/deck';
 
 export const minimumOpening = 10;
@@ -24,7 +25,7 @@ export type Outcome = 'blackjack' | 'win' | 'push' | 'loss' | 'bust';
 type Hand = { player: number[]; dealer: number[]; wager: number };
 export type Round = Hand & { outcome: Outcome };
 export type PendingHand = Hand & { deck: number[] };
-export type Session = { startingGold: number; balance: number } & (
+export type Session = { startingGold: number; balance: number; delivery?: CasinoDelivery } & (
   { phase: 'ready' | 'finished'; round: Round | null } |
   { phase: 'playing'; hand: PendingHand }
 );
@@ -57,7 +58,7 @@ function finishHand(session: Session & { phase: 'playing' }, dealer: number[], c
   const outcome = roundOutcome(player, dealer);
   const balance = session.balance + wager * returns[outcome];
   return {
-    startingGold, balance, phase: cashOut || balance < 2 ? 'finished' : 'ready',
+    startingGold, balance, ...(session.delivery && { delivery: session.delivery }), phase: cashOut || balance < 2 ? 'finished' : 'ready',
     round: { player, dealer, wager, outcome },
   };
 }
@@ -69,7 +70,8 @@ export function deal(session: Session, wager: number, deck = shuffleDeck()): Ses
   const player = [deck[0], deck[2]];
   const dealer = [deck[1], deck[3]];
   const playing = {
-    phase: 'playing' as const, startingGold: session.startingGold, balance: session.balance - wager * 2,
+    phase: 'playing' as const, startingGold: session.startingGold,
+    ...(session.delivery && { delivery: session.delivery }), balance: session.balance - wager * 2,
     hand: { player, dealer, wager, deck },
   };
   if (handValue(player).natural || handValue(dealer).natural) return finishHand(playing, dealer, false);

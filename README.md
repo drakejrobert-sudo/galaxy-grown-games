@@ -19,9 +19,17 @@ Open **Games → Casino Games → Casino Corrupt — Blackjack** with at least 1
 
 Open **Games → Casino Games → Casino Corrupt — High-Stakes Texas Hold’em** to play one all-in hand against Corrupt Cory and two other high rollers. Each seat buys in for 1,000 pp (10,000 gp). Reveal the community cards at your own pace and take the full pot if you win. A draw among tied seats settles identical best hands. The current tab remembers the deal and shows a copyable report for manual GM settlement.
 
+### Casino Corrupt Roulette
+
+Start with at least 10 gp and place one whole-gold bet on a number, color, or odd/even before each spin. The wheel shows the winning pocket and payout. **Cash out** settles a spin in progress before opening the GM report, including at zero gold.
+
 ### Casino Coolio
 
-Open **Games → Casino Games → Casino Coolio** with at least 5 gp in campaign gold. Choose an affordable wager from 1–5 gp and pull or activate the lever to spin the reels. **Cash out** settles after the current spin, and running out of gold opens the same settlement report. Share starting gold, final gold, and net winnings or losses with the GM. The current session and report recover after refresh or navigation in the same tab. On Sites, players who start Casino Coolio from their joined Room seat can also select **Send to DM** after cashing out. The DM opens **Casino reports** in Rooms and refreshes it as needed. The dashboard shows the latest 100 reports from the past seven days. Play still runs in the browser, and gold is settled manually.
+Open **Games → Casino Games → Casino Coolio** with at least 5 gp in campaign gold. Choose an affordable wager from 1–5 gp and pull or activate the lever to spin the reels. **Cash out** settles after the current spin, and running out of gold opens the same settlement report. Share starting gold, final gold, and net winnings or losses with the GM. The current session and report recover after refresh or navigation in the same tab.
+
+### Send casino settlements to the DM
+
+On Sites, join a Room, open **Casino games** on your seat card, and choose any of the four games. When the session ends, select **Send to DM**. The signed-in DM opens **Casino reports** in Rooms and can refresh it as needed. The inbox shows up to 100 reports from the past seven days. Campaign gold is settled manually. **Copy report** is also available for games played directly from Games and on standalone Pages.
 
 ## Hillside Tanks
 

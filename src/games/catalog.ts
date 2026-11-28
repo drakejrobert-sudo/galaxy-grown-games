@@ -38,6 +38,11 @@ export const gameCatalog: readonly GameCategory[] = [
         description: 'Join Corrupt Cory for one all-in hand with a 1,000 pp buy-in.',
       },
       {
+        title: 'Casino Corrupt — Roulette',
+        href: './#/games/casino-corrupt-roulette',
+        description: 'Pick a number, color, or parity and try the wheel with campaign gold.',
+      },
+      {
         title: 'Casino Coolio',
         href: './#/games/casino-coolio',
         description: 'Spin the frozen reels with campaign gold and share your result with the GM.',

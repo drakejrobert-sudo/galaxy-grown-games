@@ -33,6 +33,9 @@ switch (siteRoute(hash, window.location.search, sites)) {
   case 'games':
     import('./games/view').catch(showLoadError);
     break;
+  case 'roulette':
+    import('./roulette/view').catch(showLoadError);
+    break;
   case 'holdem':
     import('./holdem/view').catch(showLoadError);
     break;

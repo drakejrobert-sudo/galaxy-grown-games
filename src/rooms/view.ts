@@ -4,7 +4,7 @@ import '../style.css';
 import './rooms.css';
 import { surfaceNavigation } from '../site-navigation';
 import { roomRequest as api } from './client';
-import { casinoGames, casinoReportPath, type CasinoReport } from './casino';
+import { casinoGames, casinoReportPath, casinoWinnerName, type CasinoGame, type CasinoReport } from './casino';
 import { hostRoutePanel } from './map-view';
 import { encounters, stations, type HostedRoom, type JoinedRoom, type RoomList, type Seat } from './types';
 
@@ -152,11 +152,22 @@ function joinedCard({ id, expiresAt, situation, seat, shop }: JoinedRoom): HTMLE
     link.href = './?' + new URLSearchParams({ room: id, seat: seat.id }).toString();
     card.append(link);
   }
-  const casino = element('a', 'Play Casino Coolio');
-  casino.className = 'room-flight-link';
-  casino.id = 'casino-' + seat.id;
-  casino.href = './?' + new URLSearchParams({ room: id, seat: seat.id }).toString() + '#/games/casino-coolio';
-  card.append(casino);
+  const casinoLinks = element('details');
+  casinoLinks.append(element('summary', 'Casino games'));
+  const casinoLabels: Record<CasinoGame, string> = {
+    'casino-coolio': 'Play Casino Coolio',
+    'casino-corrupt-blackjack': 'Play Blackjack',
+    'casino-corrupt-holdem': 'Play High-Stakes Texas Hold’em',
+    'casino-corrupt-roulette': 'Play Roulette',
+  };
+  const casinoSearch = new URLSearchParams({ room: id, seat: seat.id }).toString();
+  for (const [game, label] of Object.entries(casinoLabels)) {
+    const casino = element('a', label);
+    casino.className = 'room-flight-link';
+    casino.href = './?' + casinoSearch + '#/games/' + game;
+    casinoLinks.append(casino);
+  }
+  card.append(casinoLinks);
   const sharedMap = element('a', 'Open shared map');
   sharedMap.className = 'room-flight-link';
   sharedMap.id = 'shared-map-' + seat.id;
@@ -414,7 +425,9 @@ async function loadCasinoReports() {
       date.dateTime = new Date(report.submittedAt).toISOString();
       item.append(element('strong', report.player + ' · ' + casinoGames[report.game]),
         element('p', 'Room ' + report.roomCode),
-        element('p', `Started ${report.startingGold} gp · Final ${report.finalGold} gp · Net ${net > 0 ? '+' : ''}${net} gp`), date);
+        element('p', `Started ${report.startingGold} gp · Final ${report.finalGold} gp · Net ${net > 0 ? '+' : ''}${net} gp`));
+      if (report.winner !== undefined) item.append(element('p', 'Winner: ' + casinoWinnerName(report.winner, report.player)));
+      item.append(date);
       return item;
     }));
     casinoStatus.textContent = reports.length ? '' : 'No recent casino reports.';

@@ -2,7 +2,7 @@ import { loadDemoShops } from '../shops/demos';
 import { shopAction } from '../shops/api';
 import { maxShopBytes, type ShopSummary } from '../shops/inventory';
 import { changeRoomMap, decideRouteProposal, roomMapAction, roomMapArtwork, routePlanners, submitRouteProposal } from './map-api';
-import { readCasinoSettlement, type CasinoReport, type CasinoSettlement } from './casino';
+import { readCasinoSettlement, type CasinoReport } from './casino';
 import { encounters, readRoomReport, stations, type HostedRoom, type JoinedRoom, type RoomList, type Seat } from './types';
 
 interface DatabaseStatement {
@@ -153,13 +153,15 @@ export async function roomApi(
         )
       `).bind(cutoff, dmId).all();
       const { results } = await db.prepare(`
-        SELECT c.session_id AS sessionId, c.game, c.starting_gold AS startingGold, c.final_gold AS finalGold,
+        SELECT c.session_id AS sessionId, c.game, c.starting_gold AS startingGold,
+          CASE WHEN c.final_half_gp = 0 THEN c.final_gold ELSE c.final_gold + 0.5 END AS finalGold,
+          c.winner,
           c.submitted_at AS submittedAt, m.name AS player, r.code AS roomCode
         FROM casino_reports c JOIN room_members m ON m.id = c.seat_id JOIN rooms r ON r.id = m.room_id
         WHERE r.owner_id = ? AND c.submitted_at > ?
         ORDER BY c.submitted_at DESC, c.seat_id, c.game, c.session_id LIMIT 100
-      `).bind(dmId, cutoff).all<CasinoReport>();
-      return json(results);
+      `).bind(dmId, cutoff).all<Omit<CasinoReport, 'winner'> & { winner: number | null }>();
+      return json(results.map(({ winner, ...report }) => winner === null ? report : { ...report, winner }));
     }
 
     const casinoSeat = method === 'POST' ? casinoSubmission.exec(url.pathname) : null;
@@ -168,10 +170,12 @@ export async function roomApi(
       const settlement = readCasinoSettlement(await readForm(request));
       if (!settlement) return error('Could not read this casino settlement.', 400);
       const [, roomId, seatId] = casinoSeat;
-      const { sessionId, game, startingGold, finalGold } = settlement;
+      const { sessionId, game, startingGold, finalGold, winner } = settlement;
+      const wholeGold = Math.floor(finalGold);
+      const halfGold = finalGold === wholeGold ? 0 : 1;
       const saved = await db.prepare(`
-        INSERT INTO casino_reports (seat_id, session_id, game, starting_gold, final_gold, submitted_at)
-        SELECT m.id, ?, ?, ?, ?, ?
+        INSERT INTO casino_reports (seat_id, session_id, game, starting_gold, final_gold, final_half_gp, winner, submitted_at)
+        SELECT m.id, ?, ?, ?, ?, ?, ?, ?
         FROM room_members m JOIN rooms r ON r.id = m.room_id
         WHERE r.id = ? AND m.id = ? AND m.user_id IN (?, ?) AND r.closed_at IS NULL AND r.expires_at > ?
           AND (
@@ -179,14 +183,16 @@ export async function roomApi(
             OR (SELECT COUNT(*) FROM casino_reports WHERE seat_id = m.id) < ?
           )
         ON CONFLICT (seat_id, game, session_id) DO UPDATE SET session_id = excluded.session_id
-        RETURNING session_id AS sessionId, game, starting_gold AS startingGold, final_gold AS finalGold
-      `).bind(sessionId, game, startingGold, finalGold, now, roomId, seatId, accountId ?? null, anonymousId,
-        now, game, sessionId, maxCasinoReportsPerSeat).first<CasinoSettlement>();
+        RETURNING starting_gold AS startingGold, final_gold AS wholeGold, final_half_gp AS halfGold, winner
+      `).bind(sessionId, game, startingGold, wholeGold, halfGold, winner ?? null, now, roomId, seatId,
+        accountId ?? null, anonymousId, now, game, sessionId, maxCasinoReportsPerSeat)
+        .first<{ startingGold: number; wholeGold: number; halfGold: number; winner: number | null }>();
       if (!saved) return error('This seat is unavailable or has reached its casino report limit. You can still copy the report.', 404);
-      if (saved.startingGold !== startingGold || saved.finalGold !== finalGold) {
+      if (saved.startingGold !== startingGold || saved.wholeGold !== wholeGold || saved.halfGold !== halfGold ||
+          saved.winner !== (winner ?? null)) {
         return error('A different settlement was already sent for this session.', 409);
       }
-      return json(saved);
+      return json(settlement);
     }
 
     if (url.pathname === '/api/rooms' && method === 'GET') {

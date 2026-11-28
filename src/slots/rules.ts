@@ -1,4 +1,4 @@
-import type { CasinoAssignment } from '../rooms/casino';
+import type { CasinoDelivery } from '../rooms/casino';
 
 export const symbols = [
   { name: 'Frost Chip', glyph: '⬡', stops: 16, triple: 4 },
@@ -20,7 +20,7 @@ type Session = {
   startingGold: number;
   balance: number;
   lastSpin: Spin | null;
-  delivery?: CasinoAssignment & { sessionId: string; sent?: boolean };
+  delivery?: CasinoDelivery;
 };
 export type SlotSession = Session & (
   { phase: 'ready' | 'finished' } |

@@ -28,6 +28,7 @@ test('Games lists the three categories, with links only for playable titles', ()
     ['./#/flight', 'Flight Deck'], ['./#/tanks', 'Hillside Tanks'],
     ['./#/games/casino-corrupt-blackjack', 'Casino Corrupt — Blackjack'],
     ['./#/games/casino-corrupt-holdem', 'Casino Corrupt — High-Stakes Texas Hold’em'],
+    ['./#/games/casino-corrupt-roulette', 'Casino Corrupt — Roulette'],
     ['./#/games/casino-coolio', 'Casino Coolio'],
   ]);
 });
