@@ -1,4 +1,5 @@
-import { affordableWager, handValue, openSession, ranks, roundOutcome, suits, type Session } from './rules';
+import { ranks, suits } from '../cards/deck';
+import { affordableWager, handValue, openSession, roundOutcome, type Session } from './rules';
 
 export const sessionKey = 'galaxy-grown-casino-corrupt-blackjack';
 type TabStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;

@@ -33,6 +33,11 @@ export const gameCatalog: readonly GameCategory[] = [
         description: 'Play blackjack with campaign gold and share your settlement with the GM.',
       },
       {
+        title: 'Casino Corrupt — High-Stakes Texas Hold’em',
+        href: './#/games/casino-corrupt-holdem',
+        description: 'Join Corrupt Cory for one all-in hand with a 1,000 pp buy-in.',
+      },
+      {
         title: 'Casino Coolio',
         href: './#/games/casino-coolio',
         description: 'Spin the frozen reels with campaign gold and share your result with the GM.',

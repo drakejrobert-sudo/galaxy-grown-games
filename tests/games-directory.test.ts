@@ -26,6 +26,8 @@ test('Games lists the three categories, with links only for playable titles', ()
   ]);
   assert.deepEqual([...catalog.matchAll(/href="([^"]+)">([^<]+)<\/a>/g)].map(match => match.slice(1)), [
     ['./#/flight', 'Flight Deck'], ['./#/tanks', 'Hillside Tanks'],
-    ['./#/games/casino-corrupt-blackjack', 'Casino Corrupt — Blackjack'], ['./#/games/casino-coolio', 'Casino Coolio'],
+    ['./#/games/casino-corrupt-blackjack', 'Casino Corrupt — Blackjack'],
+    ['./#/games/casino-corrupt-holdem', 'Casino Corrupt — High-Stakes Texas Hold’em'],
+    ['./#/games/casino-coolio', 'Casino Coolio'],
   ]);
 });

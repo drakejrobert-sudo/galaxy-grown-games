@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { shuffleDeck } from '../src/cards/deck';
 import {
   affordableWager, deal, dealerShouldHit, handValue, hit, openSession, requestCashOut,
-  settlementReport, shuffleDeck, stand, type Session,
+  settlementReport, stand, type Session,
 } from '../src/blackjack/rules';
 import { readSession, sessionKey, writeSession } from '../src/blackjack/session';
 

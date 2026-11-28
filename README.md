@@ -15,6 +15,10 @@ Open **Games** in the main navigation to find **Ship Encounters** (Flight Deck),
 
 Open **Games → Casino Games → Casino Corrupt — Blackjack** with at least 10 gp in campaign gold. Enter a whole-gp wager, deal, then hit or stand. **Cash out** resolves an active hand by standing and shows starting gold, final gold, and net winnings or losses for manual GM settlement. Refresh or return to the game in the same tab to resume the hand or retrieve the report.
 
+### Casino Corrupt High-Stakes Texas Hold’em
+
+Open **Games → Casino Games → Casino Corrupt — High-Stakes Texas Hold’em** to play one all-in hand against Corrupt Cory and two other high rollers. Each seat buys in for 1,000 pp (10,000 gp). Reveal the community cards at your own pace and take the full pot if you win. A draw among tied seats settles identical best hands. The current tab remembers the deal and shows a copyable report for manual GM settlement.
+
 ### Casino Coolio
 
 Open **Games → Casino Games → Casino Coolio** with at least 5 gp in campaign gold. Choose an affordable wager from 1–5 gp and pull or activate the lever to spin the reels. **Cash out** settles after the current spin, and running out of gold opens the same settlement report. Share starting gold, final gold, and net winnings or losses with the GM. The current session and report recover after refresh or navigation in the same tab. On Sites, players who start Casino Coolio from their joined Room seat can also select **Send to DM** after cashing out. The DM opens **Casino reports** in Rooms and refreshes it as needed. The dashboard shows the latest 100 reports from the past seven days. Play still runs in the browser, and gold is settled manually.
