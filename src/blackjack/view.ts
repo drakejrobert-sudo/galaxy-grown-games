@@ -1,8 +1,9 @@
+import { cardRank, cardSuit } from '../cards/deck';
 import { surfaceNavigation } from '../site-navigation';
 import '../style.css';
 import './blackjack.css';
 import {
-  affordableWager, cardRank, cardSuit, deal, handValue, hit, minimumOpening, openSession,
+  affordableWager, deal, handValue, hit, minimumOpening, openSession,
   requestCashOut, settlementReport, stand, type Outcome, type Session,
 } from './rules';
 import { readSession, writeSession } from './session';
