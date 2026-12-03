@@ -129,7 +129,7 @@ Each finished run now shows a provisional **0–100 rating** and GM advisory ban
 
 ### Architecture
 
-`src/game/rules.ts` owns simulation and scoring. `scene.ts` renders it with Phaser. `input.ts` maps touch/keyboard to shared actions. `main.ts` owns HTML setup, HUD, pause and reporting. This keeps additional situations and roles separate from the shell.
+`src/game/rules.ts` owns simulation and scoring. `scene.ts` renders it with Phaser. `input.ts` maps touch and keyboard to shared actions. `main.ts` owns HTML setup, HUD, pause and reporting. Boarding Party / Pilot defaults to the **3D cockpit**, with **Classic (Phaser)** available in setup. Both use the same rules. After a standalone run, **Same course** replays the layout in the other view. Three.js loads only when the player starts a 3D run. See the [3D architecture and playtest record](docs/boarding-pilot-3d.md).
 
 ### ChatGPT Sites and GitHub Pages
 

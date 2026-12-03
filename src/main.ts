@@ -5,10 +5,11 @@ import type Phaser from 'phaser';
 import './style.css';
 import './bomber.css';
 import type { FlightScene } from './game/scene';
+import type { BoardingPilot3d } from './game/three/boarding-pilot';
 import { createBomberInput, createGunnerInput, createInput, createLifeSupportInput, createSpaceBomberInput, createSpaceLifeInput, createSpaceGunnerInput } from './game/input';
 import {
   boardingScoreFor, boardingScoreMode, boardingResultText, boardingOutcome, boardingVictoryBonus,
-  boardingPilotScore, boardingPilotOutcome, boardingPilotResultText,
+  boardingPilotScore, boardingPilotOutcome, boardingPilotResultText, boardingPilotRandom, type BoardingPilotState,
   spaceGunnerResultText, spaceGunnerScoreFor,
   bomberResultText, bomberScoreFor, difficultyFor, parseTotal, resultText, scoreFor,
   gunnerResultText, gunnerScoreFor, spaceBattlePilotResultText, spaceBattlePilotScoreFor,
@@ -30,6 +31,7 @@ ${surfaceNavigation('Flight Deck')}
     <h2>Prepare for flight</h2>
     <p id="room-flight-assignment" class="help" role="status" hidden></p>
     <div class="fields"><label>Situation<select id="situation"><option>Asteroid Field</option><option>Space Battle</option><option>Boarding Party</option></select></label><label>Crew position<select id="role"><option>Pilot</option><option id="role-gunner">Gunner</option><option id="role-bomber">Bomber</option><option id="role-life-support">Life Support</option></select></label></div>
+    <label id="pilot-renderer-field" hidden>Cockpit view<select id="pilot-renderer"><option value="3d">3D cockpit</option><option value="classic">Classic (Phaser)</option></select></label>
     <label for="total">Check total <span class="muted">including modifiers</span></label>
     <input id="total" name="total" type="text" autocomplete="off" placeholder="Enter your final total" aria-describedby="total-help error" required />
     <p id="total-help" class="help">Roll once before starting: 1d20 + your Dexterity (Acrobatics) modifier. Include applicable proficiency only once; enter the final total. Negative totals are allowed. Select Natural 1 separately if the d20 shows 1.</p>
@@ -51,7 +53,7 @@ ${surfaceNavigation('Flight Deck')}
     <div><span>SCORE</span><strong id="score">300</strong></div>
   </div>
   <p id="flight-status" class="flight-status"></p>
-  <div class="flight-stage"><div class="flight-viewport"><div class="flight-wrap"><div id="canvas" aria-label="Asteroid field. Steer with arrow keys, WASD, or touch." role="application" tabindex="0"></div><div id="pause-overlay" hidden><h2 id="pause-title">Challenge paused</h2><p id="pause-reason">Your timer is stopped.</p><p id="play-help" class="help"></p><button id="resume" class="primary" type="button">Resume challenge</button><button id="abandon" type="button">Back to setup</button></div></div></div><div id="action-rail" class="action-rail" hidden><button id="fire-action" class="action action-fire" type="button" hidden>Fire</button><button id="action" class="action action-mine" type="button" hidden>Launch mine</button></div></div>
+  <div class="flight-stage"><div class="flight-viewport"><div class="flight-wrap"><div id="canvas" aria-label="Asteroid field. Steer with arrow keys, WASD, or touch." role="application" tabindex="0"></div><p id="pilot-feedback" class="pilot-feedback" role="status" hidden></p><div id="pause-overlay" hidden><h2 id="pause-title">Challenge paused</h2><p id="pause-reason">Your timer is stopped.</p><p id="play-help" class="help"></p><button id="resume" class="primary" type="button">Resume challenge</button><button id="abandon" type="button">Back to setup</button></div></div></div><div id="action-rail" class="action-rail" hidden><button id="fire-action" class="action action-fire" type="button" hidden>Fire</button><button id="action" class="action action-mine" type="button" hidden>Launch mine</button></div></div>
   <div id="practice-result" hidden>
     <h3 id="practice-outcome">Direct hit</h3>
     <div class="practice-result-actions">
@@ -68,7 +70,7 @@ ${surfaceNavigation('Flight Deck')}
   <p id="rating-band" class="rating-band"></p><p id="raw-points" class="raw-points"></p>
   <textarea id="summary" readonly aria-label="Flight result summary" rows="6"></textarea>
   <p class="help">Share this report with your GM. They decide what happens next.</p>
-  <div class="actions"><button id="submit-room-report" class="primary" type="button" hidden>Submit to DM</button><button id="copy" class="primary" type="button">Copy score report</button><button id="again" type="button">Back to setup</button></div><p id="copy-status" role="status"></p><p id="submit-room-status" role="status"></p>
+  <div class="actions"><button id="submit-room-report" class="primary" type="button" hidden>Submit to DM</button><button id="copy" class="primary" type="button">Copy score report</button><button id="pilot-retry" type="button" hidden>Retry</button><button id="pilot-compare" type="button" hidden></button><button id="again" type="button">Back to setup</button></div><p id="copy-status" role="status"></p><p id="submit-room-status" role="status"></p>
 </section>
 </main><footer>One crew. A galaxy of possibilities.<span>Playtest build · Scoring and balance are provisional.</span></footer>`;
 const get = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -87,6 +89,8 @@ if (typeof location !== 'undefined') {
 }
 let scene: FlightScene | null = null;
 const canvas = get('canvas');
+const pilotRenderer = get<HTMLSelectElement>('pilot-renderer');
+const pilotFeedback = get('pilot-feedback');
 const fuelWrap = get('fuel-wrap');
 const fuelLabel = get('fuel-label');
 const fuelValue = get('fuel');
@@ -115,6 +119,20 @@ const spaceBomberInput = createSpaceBomberInput(canvas, action);
 const lifeSupportInput = createLifeSupportInput(canvas, routeButtons);
 const spaceLifeInput = createSpaceLifeInput({ left: get('move-left'), right: get('move-right'), jump: get('jump') });
 let game: Phaser.Game | null = null;
+let pilot3d: BoardingPilot3d | null = null;
+let pilotCourseSeed = 0;
+
+function disposePilot3d() {
+  const run = pilot3d;
+  pilot3d = null;
+  run?.dispose();
+  pilotFeedback.hidden = true;
+}
+function fallBackToClassic() {
+  resetSetup();
+  pilotRenderer.value = 'classic';
+  get('error').textContent = 'The 3D cockpit is unavailable. Start the challenge in Classic view.';
+}
 let loading = false;
 let launchPending = false;
 let pauseOnReady = false;
@@ -160,6 +178,7 @@ if (typeof ResizeObserver !== 'undefined') {
 function show(section: string) {
   app.setAttribute('data-screen', section);
   if (section !== 'play') cancelPlayfieldRefresh();
+  for (const id of ['pilot-retry', 'pilot-compare']) get(id).hidden = true;
   for (const id of ['setup', 'play', 'results']) get(id).hidden = id !== section;
 }
 function sizeSummary() {
@@ -253,6 +272,7 @@ function refreshSetup() {
   bomberOption.disabled = false;
   lifeSupportOption.disabled = false;
   const selectedRole = roleSelect.value as Role;
+  get('pilot-renderer-field').hidden = selectedSituation !== 'Boarding Party' || selectedRole !== 'Pilot';
   practiceLauncher.hidden = selectedSituation !== 'Asteroid Field' || selectedRole !== 'Bomber';
   const asteroidRolls: Record<Role, string> = {
     Pilot: 'your Dexterity (Acrobatics) modifier',
@@ -296,7 +316,9 @@ situationSelect.addEventListener('change', refreshSetup);
 if (typeof location !== 'undefined') refreshSetup();
 function setPaused(value: boolean, interrupted = false) {
   if (!inFlight) return;
-  paused = value; scene!.activeFlight = !value;
+  paused = value;
+  if (pilot3d) pilot3d.setActive(!value);
+  else if (scene) scene.activeFlight = !value;
   input.enable(!value && role === 'Pilot', usesCockpitPilot());
   spaceGunnerInput.enable(!value && usesRifleControls());
   gunnerInput.enable(!value && situation === 'Asteroid Field' && role === 'Gunner');
@@ -321,9 +343,11 @@ document.addEventListener('visibilitychange', () => {
 function resetSetup() {
   launchPending = false; pauseOnReady = false;
   inFlight = false; if (scene) scene.activeFlight = false; input.enable(false); gunnerInput.enable(false); spaceGunnerInput.enable(false); bomberInput.enable(false); spaceBomberInput.enable(false); lifeSupportInput.enable(false); spaceLifeInput.enable(false); paused = false;
+  disposePilot3d();
   get('pause-overlay').hidden = true; show('setup'); total.focus();
 }
 get('abandon').addEventListener('click', resetSetup);
+window.addEventListener('pagehide', () => { if (pilot3d) resetSetup(); });
 get('again').addEventListener('click', () => {
   if (roomFlight) location.assign('./#/rooms');
   else resetSetup();
@@ -339,6 +363,7 @@ function preparePlayLayout() {
   get('play').setAttribute('data-role', role);
   get('play').setAttribute('data-situation', situation);
   get('play').setAttribute('data-practice', String(practice));
+  get('play').setAttribute('data-renderer', pilot3d ? '3d' : 'classic');
   get('flight-hud').hidden = practice;
   practiceResult.hidden = true;
   practiceExit.hidden = !practice;
@@ -371,7 +396,8 @@ function launch() {
   const startPaused = pauseOnReady || document.hidden;
   launchPending = false;
   pauseOnReady = false;
-  scene!.begin(config, situation, role, practice);
+  if (pilot3d) pilot3d.attach(canvas);
+  else scene!.begin(config, situation, role, practice, usesCockpitPilot() ? boardingPilotRandom(pilotCourseSeed) : undefined);
   lifeSupportInput.reset();
   get('routing-status').textContent = 'Waiting for a packet · Selected: Shields';
   get('routing-status').setAttribute('data-outcome', 'waiting');
@@ -394,7 +420,7 @@ function launch() {
   get('score').textContent = '0';
   get('hull').textContent = role === 'Life Support'
     ? situation === 'Space Battle' ? `${SPACE_LIFE_MAX_INTEGRITY} / ${SPACE_LIFE_MAX_INTEGRITY}` : `${LIFE_SUPPORT_MAX_INTEGRITY} / ${LIFE_SUPPORT_MAX_INTEGRITY}` : '3 / 3';
-  get('mode-label').textContent = `${situation.toUpperCase()} / ${role.toUpperCase()}`;
+  get('mode-label').textContent = `${situation.toUpperCase()} / ${role.toUpperCase()}${pilot3d ? ' · 3D COCKPIT' : ''}`;
   get('play-help').textContent = role === 'Pilot'
     ? situation === 'Space Battle'
       ? 'Collect fuel cells · Evade ships and fire · Arrow keys / WASD or hold and drag'
@@ -434,7 +460,11 @@ function launch() {
     get('mode-label').textContent = 'LAUNCHER PRACTICE';
     get('flight-status').textContent = 'Place a mine in the approaching asteroid’s path.';
   }
-  if (startPaused) setPaused(true); else canvas.focus();
+  if (startPaused) setPaused(true);
+  else {
+    pilot3d?.setActive(true);
+    canvas.focus();
+  }
 }
 function setLoading(value: boolean) {
   loading = value;
@@ -443,6 +473,8 @@ function setLoading(value: boolean) {
   total.disabled = value; natural.disabled = value;
   roleSelect.disabled = value || Boolean(roomFlight);
   situationSelect.disabled = value || Boolean(roomFlight);
+  pilotRenderer.disabled = value;
+  for (const id of ['pilot-retry', 'pilot-compare', 'again']) get<HTMLButtonElement>(id).disabled = value;
   get('start-label').textContent = value && !practice ? 'Loading flight…' : 'Start challenge';
   get('load-status').textContent = value
     ? practice ? 'Preparing launcher practice…' : 'Preparing the game. Your challenge will start when it is ready.'
@@ -455,8 +487,14 @@ get('flight-form').addEventListener('submit', e => {
 practiceLauncher.addEventListener('click', () => startFlight(true));
 get('practice-retry').addEventListener('click', () => startFlight(true));
 get('practice-start').addEventListener('click', () => startFlight(false));
+get('pilot-retry').addEventListener('click', () => startFlight(false));
+get('pilot-compare').addEventListener('click', () => {
+  if (loading || launchPending) return;
+  pilotRenderer.value = pilotRenderer.value === '3d' ? 'classic' : '3d';
+  void startFlight(false, pilotCourseSeed);
+});
 
-async function startFlight(drill: boolean) {
+async function startFlight(drill: boolean, sameCourseSeed?: number) {
   if (loading || launchPending || (roomFlight && !assignment)) return;
   const parsed = drill ? 15 : parseTotal(total.value);
   if (parsed === null) {
@@ -469,19 +507,60 @@ async function startFlight(drill: boolean) {
   situation = assignment?.situation ?? (situationSelect.value === 'Boarding Party'
     ? 'Boarding Party' : situationSelect.value === 'Space Battle' ? 'Space Battle' : 'Asteroid Field');
   role = assignment?.seat.station ?? roleSelect.value as Role;
+  const useThree = !drill && usesCockpitPilot() && pilotRenderer.value === '3d';
+  if (usesCockpitPilot()) pilotCourseSeed = sameCourseSeed ?? Math.floor(Math.random() * 0x100000000);
+  get('error').textContent = '';
+  practice = drill;
+  launchPending = true;
+  if (useThree) {
+    setLoading(true);
+    try {
+      const { prepareBoardingPilot3d } = await import('./game/three/boarding-pilot');
+      pilot3d = prepareBoardingPilot3d(config, pilotCourseSeed, {
+        readInput: input.read,
+        onStep: showBoardingPilotStep,
+        onTimingInterruption: () => setPaused(true, true),
+        onFailure: fallBackToClassic,
+      });
+    } catch {
+      fallBackToClassic();
+      setLoading(false);
+      return;
+    }
+  }
   if (roomFlight && !drill) {
     setLoading(true);
     try {
       await roomFlight.start(situation, role);
     } catch (cause) {
+      disposePilot3d();
+      launchPending = false;
+      pauseOnReady = false;
       get('error').textContent = cause instanceof Error ? cause.message : 'Could not start the assigned challenge.';
       return;
     } finally {
       setLoading(false);
     }
   }
-  practice = drill;
-  launchPending = true;
+  if (useThree) {
+    try {
+      if (!pilot3d) return;
+      if (game) {
+        game.destroy(true);
+        game = null;
+        scene = null;
+        canvas.replaceChildren();
+      }
+      preparePlayLayout();
+      show('play');
+      launch();
+    } catch {
+      fallBackToClassic();
+    } finally {
+      setLoading(false);
+    }
+    return;
+  }
   if (!game) {
     setLoading(true);
     try {
@@ -526,20 +605,37 @@ async function startFlight(drill: boolean) {
     }
   } else { preparePlayLayout(); show('play'); launch(); }
 }
-function attachSceneCallbacks(scene: FlightScene) {
-scene.onBoardingPilotStep = s => {
+function showBoardingPilotStep(s: BoardingPilotState) {
   const points = boardingPilotScore(s);
   get('time').textContent = `${Math.ceil(DURATION - s.elapsed)}s`;
   get('hull').textContent = `${s.hull} / 3`;
   get('score').textContent = String(points);
   get('flight-status').textContent = `${difficultyFor(config.total)} · Check ${config.total}${config.naturalOne ? ' · Natural 1: 60% strafe' : ''} · Rings ${s.cleared}/15`;
+  const in3d = pilot3d !== null;
+  if (in3d) {
+    const warning = s.attack && s.elapsed < s.attack.launchAt ? s.attack : null;
+    const feedback = s.feedback && s.feedback.until > s.elapsed ? s.feedback : null;
+    const text = warning ? `MISSED RING · ${warning.kind.toUpperCase()} INCOMING` : feedback?.text ?? '';
+    pilotFeedback.hidden = !text;
+    if (pilotFeedback.textContent !== text) pilotFeedback.textContent = text;
+    pilotFeedback.setAttribute('data-danger', String(Boolean(warning || feedback?.danger)));
+  }
   if (!s.endReason) return;
   inFlight = false; input.enable(false);
+  disposePilot3d();
   show('results'); get('outcome').textContent = boardingPilotOutcome(s);
+  if (!roomFlight) {
+    get('pilot-retry').hidden = false;
+    const compare = get('pilot-compare');
+    compare.hidden = false;
+    compare.textContent = in3d ? 'Same course in Classic' : 'Same course in 3D';
+  }
   showRatedResult('boarding-pilot', points, s.endReason === 'hull');
   fillSummary(boardingPilotResultText(config, s));
   get('copy-status').textContent = ''; get('copy').focus();
-};
+}
+function attachSceneCallbacks(scene: FlightScene) {
+scene.onBoardingPilotStep = showBoardingPilotStep;
 scene.onBoardingStep = s => {
   if (s.role === 'Bomber') action.textContent = s.cooldown <= 0 ? 'Launch mine · Ready' : 'Mine cooling';
   get('time').textContent = `${Math.ceil(DURATION-s.elapsed)}s`;

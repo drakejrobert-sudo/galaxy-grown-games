@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import type { InputFrame } from './input';
 import { AFT_RACK_VIEW, boardingAftInput, projectAftPoint, projectAftRing } from './boarding-aft-view';
 import {
-  createBoardingPilot, stepBoardingPilot, boardingPilotAttackPosition, BOARDING_PILOT_FORWARD_SPEED, PILOT_RADIUS, type BoardingPilotState,
+  createBoardingPilot, advanceBoardingPilotFrame, boardingPilotAttackPosition, BOARDING_PILOT_FORWARD_SPEED, PILOT_RADIUS, type BoardingPilotState,
   createBoarding, stepBoarding, BOARDING_INTERIOR_SLOTS, BOARDING_DEPTHS, boardingCover, boardingBoarderPose, boardingAirlockTargetActive, BOARDING_AIRLOCK_TARGETS, BOARDING_EJECTION_TIME, BOARDING_VENT_WARNING, BOARDING_VENT_RECHARGE, difficultyFor, BOARDING_LINE, BOARDING_CYCLE, BOARDING_WARNING, BOARDING_CARRIER_RADIUS, boardingTurretPose, boardingTurretBreachSoon, BOARDING_MINE_LIFETIME, BOARDING_MINE_COOLDOWN, boardingBlastRadius, type BoardingState, type BoardingInput,
   createSpaceGunner, stepSpaceGunner, SPACE_GUNNER_DEFENSE_LINE, type SpaceGunnerInput, type SpaceGunnerState, type SpaceGunnerAttacker,
   gunnerTargetAt, gunnerFireEvery, GUNNER_SHOT_FEEDBACK_SECONDS, type GunnerShotFeedback,
@@ -175,11 +175,11 @@ export class FlightScene extends Phaser.Scene {
     this.onReady();
   }
 
-  begin(config: FlightConfig, situation: Situation = 'Asteroid Field', role: Role = 'Pilot', practice = false) {
+  begin(config: FlightConfig, situation: Situation = 'Asteroid Field', role: Role = 'Pilot', practice = false, pilotRandom?: () => number) {
     this.config = config;
     this.situation = situation;
     this.role = role;
-    if (situation === 'Boarding Party' && role === 'Pilot') this.boardingPilot = createBoardingPilot(config);
+    if (situation === 'Boarding Party' && role === 'Pilot') this.boardingPilot = createBoardingPilot(config, pilotRandom);
     else if (situation === 'Boarding Party' && role !== 'Pilot') this.boarding = createBoarding(role);
     this.flight = createFlight();
     this.gunner = createGunner();
@@ -215,9 +215,7 @@ export class FlightScene extends Phaser.Scene {
   private advanceFrame(milliseconds: number) {
     if (this.situation === 'Boarding Party' && this.role === 'Pilot') {
       const s = this.boardingPilot;
-      for (let offset = 0; offset < milliseconds && !s.endReason; offset += 50) {
-        stepBoardingPilot(s, this.config, this.readInput(s.x, s.y), Math.min(50, milliseconds - offset) / 1000);
-      }
+      advanceBoardingPilotFrame(s, this.config, this.readInput, milliseconds);
       if (s.endReason) this.activeFlight = false;
       this.onBoardingPilotStep(s);
       return;
