@@ -2382,6 +2382,17 @@ function addCockpitField(rings: CockpitRing[], debris: CockpitDebris[], band: Di
   }
 }
 
+// A fresh seed for normal starts, or a retained seed to compare both views of one course.
+export function boardingPilotRandom(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let hash = Math.imul(state ^ (state >>> 15), state | 1);
+    hash ^= hash + Math.imul(hash ^ (hash >>> 7), hash | 61);
+    return ((hash ^ (hash >>> 14)) >>> 0) / 0x100000000;
+  };
+}
+
 export function createBoardingPilot(config: FlightConfig, random: () => number = Math.random): BoardingPilotState {
   const x = WIDTH / 2, y = HEIGHT / 2;
   const band = difficultyFor(config.total);
@@ -2525,6 +2536,14 @@ export function stepBoardingPilot(s: BoardingPilotState, config: FlightConfig, i
     s.attack = null;
   }
   if (!s.endReason && until === DURATION) s.endReason = 'complete';
+}
+
+// Both renderers integrate the same active frame, in bounded simulation steps.
+export function advanceBoardingPilotFrame(s: BoardingPilotState, config: FlightConfig,
+  readInput: (x: number, y: number) => { x: number; y: number }, milliseconds: number) {
+  for (let offset = 0; offset < milliseconds && !s.endReason; offset += 50) {
+    stepBoardingPilot(s, config, readInput(s.x, s.y), Math.min(50, milliseconds - offset) / 1000);
+  }
 }
 
 export function boardingPilotScore(s: BoardingPilotState) {
