@@ -112,7 +112,7 @@ async function openPrepSection(page, name) {
       await art.dispatchEvent('error');
       assert.equal(await page.locator('g[data-destination=a] .node-symbol').evaluate(el => getComputedStyle(el).visibility), 'visible');
       for (const situation of ['Asteroid Field', 'Space Battle']) for (const role of ['Pilot', 'Gunner', 'Bomber', 'Life Support']) {
-        await page.goto(base + '#/flight'); await page.locator('#situation').selectOption(situation); await page.locator('#role').selectOption(role);
+        await page.goto(base + '?situation=' + situation.toLowerCase().replace(' ', '-') + '&station=' + encodeURIComponent(role)); await page.locator('#situation').selectOption(situation); await page.locator('#role').selectOption(role);
         await page.locator('#total').fill('16'); await page.locator('#start').click(); await page.locator('canvas').waitFor();
         await page.waitForTimeout(400); if (await page.locator('#resume').isVisible()) await page.locator('#resume').click();
         await page.locator('#canvas').focus();
