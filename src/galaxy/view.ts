@@ -1,10 +1,6 @@
-import { RoomInbox } from './room-inbox';
-import type { RoomList } from '../rooms/types';
 import { PrepDisclosure } from './prep-disclosure';
 import { bindChartArt, chartBackdrop, chartStop } from './chart';
 import { copyPreset, installPreset, loadPreset } from './preset';
-import { openRoomCourse, roomCourse, roomPreviewKey, type RoomCoursePreview } from './room-course';
-import { shareMapPanel } from './room-sharing';
 import { CampaignCloud } from '../campaigns/client';
 import { cloudPanel } from '../campaigns/panel';
 import { surfaceNavigation, isSitesBuild } from '../site-navigation';
@@ -35,9 +31,9 @@ const visibleBackground = () => { const image = activeMap(campaign()).background
 let backgroundRequest = 0;
 let selected = '';
 let destinationListOpen = false;
+let plotting = false;
 let plotted: string[] = [];
 let status = '';
-let inbox: RoomInbox | undefined;
 let preset: Campaign | undefined;
 let presetProblem = '';
 let presetRequest = 0;
@@ -55,7 +51,7 @@ const destOptions = (current = '') => activeMap(campaign()).destinations.filter(
 const encounterOptions = (current = '') => campaign().encounters.map(e => option(e.id, e.title, current)).join('');
 function editorItems(c: Campaign) { return editor === 'destinations' || editor === 'routes' ? activeMap(c)[editor] : c[editor]; }
 function editLocked() { return editor === 'encounters' || editor === 'tables' ? libraryLocked(campaign()) : activeTravel(); }
-function resetSelection() { selected = ''; plotted = []; editing = ''; }
+function resetSelection() { plotting = false; selected = ''; plotted = []; editing = ''; }
 function browseMap(id: string) { change(c => { switchMap(c, id); resetSelection(); }); }
 function persist() {
   if (recovery) return;
@@ -73,6 +69,10 @@ function select(name: string, label: string, options: string) { return `<label>$
 function area(name: string, label: string, value = '') { return `<label>${label}<textarea name="${name}" rows="3">${escape(value)}</textarea></label>`; }
 function form(id: string, content: string, button: string) { return `<form id="${id}" class="map-form">${content}<button class="primary">${button}</button></form>`; }
 function activeTravel() { return !!activeMap(campaign()).journey && !activeMap(campaign()).journey!.arrived; }
+function availableStop(d: Destination) {
+  const last = plotted.at(-1);
+  return d.navigable !== false && (!last || Boolean(routeBetween(campaign(), last, d.id)));
+}
 function mapSvg() {
   const c = campaign(), j = activeMap(c).journey;
   const background = visibleBackground();
@@ -86,11 +86,11 @@ function mapSvg() {
   } else if (activeMap(c).location) {
     const d = activeMap(c).destinations.find(d => d.id === activeMap(c).location)!; marker = `<circle cx="${d.x}" cy="${d.y}" r="31" class="ship-marker"/>`;
   }
-  return `<svg id="sector" class="${background?'illustrated-map':''}" viewBox="0 0 900 500" aria-label="${escape(activeMap(c).name)} destinations and travel routes" role="group">${chartBackdrop(background, failedArt)}${activeMap(c).decoration === 'orbits' ? '<g class="orbit-decoration" aria-hidden="true"><ellipse cx="450" cy="220" rx="330" ry="100"/><ellipse cx="450" cy="220" rx="390" ry="150"/></g>' : ''}
+  return `<svg id="sector" class="${plotting ? 'plotting' : ''} ${background?'illustrated-map':''}" viewBox="0 0 900 500" aria-label="${escape(activeMap(c).name)} destinations and travel routes" role="group">${chartBackdrop(background, failedArt)}${activeMap(c).decoration === 'orbits' ? '<g class="orbit-decoration" aria-hidden="true"><ellipse cx="450" cy="220" rx="330" ry="100"/><ellipse cx="450" cy="220" rx="390" ry="150"/></g>' : ''}
   ${activeMap(c).routes.map(r => { const a = activeMap(c).destinations.find(d => d.id === r.from)!, b = activeMap(c).destinations.find(d => d.id === r.to)!; return `<g><line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="${routeIsPlotted(r) ? 'plotted' : 'connection'}"/><text x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-9}" class="route-label">${r.steps} · ${r.risk}${r.provisional?' · proposal':''}</text></g>`; }).join('')}
     ${activeMap(c).destinations.map(d => chartStop(d, {
     illustrated: Boolean(background), failed: failedArt, selected: d.id === selected,
-    actionable: true, reference: d.navigable === false, current: d.id === activeMap(c).location,
+    actionable: !plotting || availableStop(d), reference: d.navigable === false, current: d.id === activeMap(c).location,
   })).join('')}${marker}</svg>`;
 }
 function journeyPanel() {
@@ -99,12 +99,16 @@ function journeyPanel() {
   const progress = j ? `<p class="journey-progress">${j.arrived ? 'Arrived · ' : j.active ? 'Paused · ' : ''}Leg ${j.leg+1} of ${j.stops.length-1} · Step ${j.step} of ${routeFor(c).steps}</p>` : '';
   if (e) return `<section class="panel encounter-card" aria-labelledby="encounter-title"><p class="eyebrow">TRAVEL PAUSED · ${escape(e.type.toUpperCase())}</p><h2 id="encounter-title">${escape(e.title)}</h2>${progress}<p class="prompt">${escape(e.prompt)}</p>${e.type === 'VTT' ? '<p>Continue in your already-open Maps VTT session.</p>' : ''}${e.type === 'minigame' ? `<p>Players: open the challenge, choose your station and enter the GM-requested roll. Report your results to the GM.</p><label>Player challenge link<input id="challenge-link" readonly value="${escape(challengeLink(location.href, e.situation))}"></label><button id="copy-link">Copy challenge link</button>` : ''}${form('resolve', area('note','Outcome note (optional)'), 'Resolve and resume')}<p class="help">The GM decides all consequences. Resuming does not advance another step.</p></section>`;
   if (j && !j.arrived) return `<section class="panel"><p class="eyebrow">JOURNEY UNDERWAY</p><h2>${escape(nameOf(j.stops[j.leg]))} → ${escape(nameOf(j.stops[j.leg+1]))}</h2>${progress}<p>${routeFor(c).risk} risk</p><button id="advance" class="primary">Advance one step</button>${activeMap(c).location ? '<button id="end">End journey / replan here</button>' : ''}<p class="help">One encounter check per step. Travel waits for the GM.</p></section>`;
-  return `<section class="panel"><p class="eyebrow">${j?.arrived ? 'COURSE COMPLETE' : 'PLOT YOUR COURSE'}</p><h2>${j?.arrived ? `Arrived at ${escape(nameOf(activeMap(c).location!))}` : 'Where to next?'}</h2><p>${activeMap(c).location ? `Current destination: ${escape(nameOf(activeMap(c).location!))}.` : 'Select your starting destination.'} Select connected stops to build a course.</p><ol>${plotted.map((s, i) => `<li>${escape(nameOf(s))}${i ? ` · ${routeBetween(c, plotted[i-1],s)!.steps} steps · ${routeBetween(c,plotted[i-1],s)!.risk} risk` : ''}</li>`).join('')}</ol><p>${plotted.slice(1).reduce((n,s,i) => n+routeBetween(c,plotted[i],s)!.steps,0)} total travel steps</p><div class="map-actions"><button id="confirm-course" class="primary" ${plotted.length<2 ? 'disabled' : ''}>Confirm course</button><button id="undo-stop" ${!plotted.length?'disabled':''}>Undo stop</button><button id="clear-course">Clear course</button></div></section>`;
+  if (!plotting) {
+    const location = activeMap(c).location;
+    return `<section class="panel"><h2>${location ? (j?.arrived ? 'Arrived at ' : 'Current location · ') + escape(nameOf(location)) : 'Choose a starting location'}</h2>${preparing ? '' : '<button id="plot-course" class="primary">Plot course</button>'}</section>`;
+  }
+  return `<section class="panel"><p class="eyebrow">PLOT YOUR COURSE</p><h2>Where to next?</h2><p>${activeMap(c).location ? `Current destination: ${escape(nameOf(activeMap(c).location!))}.` : 'Select your starting destination.'} Select a highlighted stop to add it.</p><ol>${plotted.map((s, i) => `<li>${escape(nameOf(s))}${i ? ` · ${routeBetween(c, plotted[i-1],s)!.steps} steps · ${routeBetween(c,plotted[i-1],s)!.risk} risk` : ''}</li>`).join('')}</ol><p>${plotted.slice(1).reduce((n,s,i) => n+routeBetween(c,plotted[i],s)!.steps,0)} total travel steps</p><div class="map-actions"><button id="confirm-course" class="primary" ${plotted.length<2 ? 'disabled' : ''}>Confirm course</button><button id="undo-stop" ${plotted.length <= (activeMap(c).location ? 1 : 0) ? 'disabled' : ''}>Undo last stop</button><button id="clear-course">Cancel plotting</button></div></section>`;
 }
 function destinationPanel() {
   const d = activeMap(campaign()).destinations.find(d => d.id === selected);
   if (!d) return '<p class="help">Select a destination on the map or from the accessible list below.</p>';
-  return `<section class="destination-detail"><p class="eyebrow">${escape(d.type)}</p><h2>${escape(d.name)}</h2><p>${escape(d.description)}</p><p class="help">Connections: ${activeMap(campaign()).routes.filter(r => r.from === d.id || r.to === d.id).map(r => `${escape(nameOf(r.from===d.id?r.to:r.from))} (${r.steps} steps, ${r.risk})`).join(' · ') || 'None'}</p>${d.navigable === false ? '<p class="help">Reference marker · unavailable for travel</p>' : !activeTravel() ? '<button id="add-stop">Add selected stop to course</button>' : ''}${d.detailMapId ? `<button id="open-detail">Open detail map</button>` : ''}</section>`;
+  return `<section class="destination-detail"><p class="eyebrow">${escape(d.type)}</p><h2>${escape(d.name)}</h2><p>${escape(d.description)}</p><p class="help">Connections: ${activeMap(campaign()).routes.filter(r => r.from === d.id || r.to === d.id).map(r => `${escape(nameOf(r.from===d.id?r.to:r.from))} (${r.steps} steps, ${r.risk})`).join(' · ') || 'None'}</p>${d.navigable === false ? '<p class="help">Reference marker · unavailable for travel</p>' : ''}${d.detailMapId ? `<button id="open-detail">Open detail map</button>` : ''}</section>`;
 }
 function editorPanel() {
   const c = campaign();
@@ -131,7 +135,6 @@ function prepPanel() {
   return `<section class="prep-area"><p class="eyebrow">GM PREPARATION · LOCAL TO THIS BROWSER</p><p class="help">Leave screen sharing before preparing surprises. Presentation hides this content; it is not password protected. Export backups before clearing browser data or changing devices.</p>
   <div class="prep-grid">${prep.section('campaigns', 'Campaign saves', `<label>Active campaign<select id="campaign-select">${archive.campaigns.map(c=>option(c.id,c.name,archive.selected)).join('')}</select></label>${form('rename',field('name','Campaign name',c.name,'text','required maxlength="100"'),'Rename campaign')}${form('new-campaign',field('name','New campaign name','','text','required maxlength="100"')+select('starter','Start from',choices(preset ? ['Private campaign preset','Demo sector','Blank map'] : ['Demo sector','Blank map'])),'Create campaign')}<label>Install private campaign preset<input id="install-preset" type="file" accept=".json,application/json"></label><p class="help">${escape(presetProblem || (preset ? 'Installed: ' + preset.name : 'Choose your illustrated or schematic starter archive. It stays in this browser.'))}</p><button id="delete-campaign">Delete this campaign</button><button id="export">Export this campaign</button><label>Import campaign backup (adds independent copies)<input id="import" type="file" accept=".json,application/json"></label>${recovery?'<button id="recover">Replace unreadable browser save with current in-memory campaigns</button>':''}`)}
   ${isSitesBuild ? prep.section('cloud', 'Private cloud saves', '<div class="cloud-saves" id="cloud-saves"></div>') : ''}
-  ${isSitesBuild ? prep.section('room-sharing', 'Share a map with a room', '<div id="share-room-map"><p class="help">Select the stops and connections this crew can see.</p><button type="button">Choose what to share</button></div>') : ''}
   ${mapPreparation()}
   ${editorPanel()}
   ${prep.section('encounters', 'Encounter control', `${j && !j.arrived ? `<fieldset ${j.active?'disabled':''}>${form('insert',select('encounter','Insert now',encounterOptions()),'Insert encounter now')}</fieldset><p class="help">Only available when no encounter is active. Scheduling targets this confirmed course, including repeated route occurrences.</p>${form('schedule',select('encounter','Scheduled encounter',encounterOptions())+select('leg','Course leg',j.stops.slice(1).map((s,i)=>option(String(i),`${i+1}: ${nameOf(j.stops[i])} → ${nameOf(s)}`)).join(''))+field('step','Step within leg','1','number','min="1" required'),'Schedule encounter')}<ul>${activeMap(c).schedules.map(s=>`<li>Leg ${s.leg+1}, step ${s.step}: ${escape(c.encounters.find(e=>e.id===s.encounter)!.title)} ${s.consumed?'(revealed)':`<button data-remove-schedule="${escape(s.id)}">Remove</button>`}</li>`).join('')}</ul>` : '<p>Confirm a course to insert or schedule encounters.</p>'}
@@ -151,38 +154,18 @@ function render() {
   prep.capture(root);
   const focus = viewState.capture(root);
   const c = campaign();
-  root.innerHTML = `<header><a href="./" class="brand">✦ <span>GALAXY GROWN</span></a><span class="tag">GALAXY MAP · PROTOTYPE</span></header>${surfaceNavigation('Galaxy Map')}<main class="galaxy-main"><div class="map-heading"><div><p class="eyebrow">CHART YOUR NEXT CHAPTER</p><h1 id="map-title" tabindex="-1">${escape(c.name)}</h1></div><button id="toggle-prep">${preparing?'Present to players':'GM preparation'}</button></div><p class="help">Browser-local saves · Abstract travel steps · GM-controlled encounters</p>${mapNavigation()}<p class="prompt map-description">${escape(activeMap(c).description)}</p><p id="map-status" role="status" aria-live="polite">${escape(status)}</p>${storageProblem?`<p class="storage-error" role="alert">${escape(storageProblem)}</p>`:''}<div class="map-layout"><section class="map-board"><div class="map-canvas">${mapSvg()}</div><p class="map-legend"><span>⌜ ⌟ Selected</span><span>○ Current location / travel position</span><span>◌ Reference only</span><span>━ Plotted course</span></p><p class="help map-pan-hint">Swipe the map sideways, or choose a stop from the destination list.</p><details id="destination-picker" ${destinationListOpen?'open':''}><summary>Destination list</summary><div class="destination-list">${activeMap(c).destinations.map(d=>`<button data-destination="${escape(d.id)}" aria-pressed="${d.id === selected}">${escape(d.name)}${d.id === activeMap(c).location ? ' · Here' : ''}${d.navigable === false ? ' · Reference' : ''}</button>`).join('') || '<p>No destinations yet. Open GM preparation to create one.</p>'}</div></details>${destinationPanel()}</section><aside data-focus-region="journey">${journeyPanel()}<div id="route-inbox-slot"></div></aside></div>${preparing?prepPanel():''}</main><footer>One crew. A galaxy of possibilities.<span>Layouts are schematic. Travel risk and minigame scoring are provisional.</span></footer>`;
+  root.innerHTML = `<header><a href="./" class="brand">✦ <span>GALAXY GROWN</span></a><span class="tag">GALAXY MAP · PROTOTYPE</span></header>${surfaceNavigation('Galaxy Map')}<main class="galaxy-main"><div class="map-heading"><div><p class="eyebrow">CHART YOUR NEXT CHAPTER</p><h1 id="map-title" tabindex="-1">${escape(c.name)}</h1></div><button id="toggle-prep">${preparing?'Present to players':'GM preparation'}</button></div><p class="help">Browser-local saves · Abstract travel steps · GM-controlled encounters</p>${mapNavigation()}<p class="prompt map-description">${escape(activeMap(c).description)}</p><p id="map-status" role="status" aria-live="polite">${escape(status)}</p>${storageProblem?`<p class="storage-error" role="alert">${escape(storageProblem)}</p>`:''}<div class="map-layout"><section class="map-board"><div class="map-canvas">${mapSvg()}</div><p class="map-legend"><span>⌜ ⌟ Selected</span><span>○ Current location / travel position</span><span>◌ Reference only</span><span>━ Plotted course</span></p><p class="help map-pan-hint">Swipe the map sideways, or choose a stop from the destination list.</p><details id="destination-picker" ${destinationListOpen?'open':''}><summary>Destination list</summary><div class="destination-list">${activeMap(c).destinations.map(d=>`<button data-destination="${escape(d.id)}" ${plotting && !availableStop(d) ? 'disabled' : ''} aria-pressed="${d.id === selected}">${escape(d.name)}${d.id === activeMap(c).location ? ' · Here' : ''}${d.navigable === false ? ' · Reference' : ''}</button>`).join('') || '<p>No destinations yet. Open GM preparation to create one.</p>'}</div></details>${destinationPanel()}</section><aside data-focus-region="journey">${journeyPanel()}</aside></div>${preparing?prepPanel():''}</main><footer>One crew. A galaxy of possibilities.<span>Layouts are schematic. Travel risk and minigame scoring are provisional.</span></footer>`;
   bind();
-  if (inbox) root.querySelector('#route-inbox-slot')!.append(inbox.element);
   const cloudHost = root.querySelector<HTMLElement>('#cloud-saves');
   if (cloudHost) cloudPanel(cloud, cloudHost, campaign, incoming => {
     const restored = importCampaigns(archive, incoming);
     change(() => { archive = restored; resetSelection(); });
   }, download);
-  const shareHost = root.querySelector<HTMLElement>('#share-room-map');
-  if (shareHost) shareMapPanel(shareHost, c, () => {
-    if (recovery) throw Error('Restore a working campaign before sharing a map.');
-    const saved = readArchive(localStorage);
-    if (!saved) writeArchive(localStorage, archive);
-    else {
-      const savedMap = saved.campaigns.find(item => item.id === c.id)?.maps.find(item => item.id === c.activeMap);
-      if (JSON.stringify(savedMap) !== JSON.stringify(activeMap(c))) {
-        throw Error('The saved map changed. Reload Galaxy Map before sharing.');
-      }
-    }
-  }, () => void inbox?.refresh());
   viewState.restore(root, c.id, c.activeMap, focus);
 }
 function on(id: string, fn: () => void) { document.getElementById(id)?.addEventListener('click', fn); }
 function submit(id: string, fn: (f: FormData) => void) { document.getElementById(id)?.addEventListener('submit', e => { e.preventDefault(); try { fn(new FormData(e.currentTarget as HTMLFormElement)); } catch(e) { status=message(e);render(); } }); }
 function download(text: string, filename: string) { const url=URL.createObjectURL(new Blob([text],{type:'application/json'})); const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
-function addStop() {
-  const c=campaign();
-  if (activeTravel() || !activeMap(c).destinations.some(d => d.id === selected && d.navigable !== false)) return;
-  if (!plotted.length && activeMap(c).location && selected!==activeMap(c).location) { status='Start at your current destination.';render();return; }
-  if (plotted.length && !routeBetween(c,plotted.at(-1)!,selected)) { status='That stop is not connected to the last stop in your course.';render();return; }
-  plotted.push(selected);status='';render();
-}
 function bind() {
   bindChartArt(root, failedArt);
   document.getElementById('map-background')?.addEventListener('error',e=>{
@@ -212,9 +195,16 @@ function bind() {
   submit('new-map',f=>change(c=>{const m=blankMap(String(f.get('name')).trim());c.maps.push(m);switchMap(c,m.id);resetSelection();}));
   submit('map-metadata',f=>change(c=>{if(activeTravel())throw Error('End this map’s journey before editing.');const m=activeMap(c);m.name=String(f.get('name')).trim();m.description=String(f.get('description')).trim();m.decoration=String(f.get('decoration')) as typeof m.decoration;}));
   on('delete-map',()=>{if(confirm('Delete this map? Export a backup first.'))change(c=>{deleteMap(c,c.activeMap);resetSelection();});});
-  on('toggle-prep',()=>{preparing=!preparing;status='';render();});
+  on('toggle-prep',()=>{preparing=!preparing;plotting=false;plotted=[];status='';render();});
   document.querySelectorAll<HTMLElement>('[data-destination]').forEach(el=>{
-    const choose=()=>{selected=el.dataset.destination!;status='';render();}; el.addEventListener('click',choose); el.addEventListener('keydown',e=>{if(el.tagName.toLowerCase() !== 'button' && (e.key==='Enter'||e.key===' ')){e.preventDefault();choose();}});
+    const choose = () => {
+      const stop = activeMap(campaign()).destinations.find(d => d.id === el.dataset.destination);
+      if (!stop || (plotting && !availableStop(stop))) return;
+      selected = stop.id;
+      if (plotting) plotted.push(stop.id);
+      status = '';
+      render();
+    }; el.addEventListener('click',choose); el.addEventListener('keydown',e=>{if(el.tagName.toLowerCase() !== 'button' && (e.key==='Enter'||e.key===' ')){e.preventDefault();choose();}});
   });
   document.getElementById('sector')?.addEventListener('click',e=>{
     if(!preparing || editor!=='destinations' || activeTravel() || (e.target as Element).closest('[data-destination]')) return;
@@ -224,8 +214,14 @@ function bind() {
     (f.elements.namedItem('x') as HTMLInputElement).value=String(Math.round(Math.max(40,Math.min(860,p.x))));
     (f.elements.namedItem('y') as HTMLInputElement).value=String(Math.round(Math.max(50,Math.min(450,p.y))));
   });
-  on('add-stop',addStop);on('clear-course',()=>{plotted=[];render();});on('undo-stop',()=>{plotted.pop();render();});
-  on('confirm-course',()=>change(c=>{startJourney(c,plotted);plotted=[];}));on('advance',()=>change(advance));on('end',()=>change(c=>{endJourney(c);plotted=[];}));
+  on('plot-course', () => {
+    const here = activeMap(campaign()).location;
+    plotted = here ? [here] : [];
+    plotting = true;
+    render();
+  });
+  on('clear-course',()=>{plotting=false;plotted=[];render();});on('undo-stop',()=>{plotted.pop();render();});
+  on('confirm-course',()=>change(c=>{startJourney(c,plotted);plotting=false;plotted=[];}));on('advance',()=>change(advance));on('end',()=>change(c=>{endJourney(c);plotted=[];}));
   submit('resolve',f=>change(c=>resolveEncounter(c,String(f.get('note')??''))));
   on('copy-link',async()=>{const input=document.getElementById('challenge-link') as HTMLInputElement;try{await navigator.clipboard.writeText(input.value);document.getElementById('map-status')!.textContent='Challenge link copied.';}catch{input.focus();input.select();document.getElementById('map-status')!.textContent='Select and copy the challenge link manually.';}});
   document.getElementById('campaign-select')?.addEventListener('change',e=>{archive.selected=(e.target as HTMLSelectElement).value;selected='';plotted=[];editing='';persist();render();});
@@ -284,38 +280,6 @@ function bind() {
   submit('schedule',f=>change(c=>scheduleEncounter(c,Number(f.get('leg')),Number(f.get('step')),String(f.get('encounter')))));
   document.querySelectorAll<HTMLElement>('[data-remove-schedule]').forEach(el=>el.addEventListener('click',()=>change(c=>{activeMap(c).schedules=activeMap(c).schedules.filter(s=>s.id!==el.dataset.removeSchedule || s.consumed);} )));
 }
-function prepareRoomPreview(preview: RoomCoursePreview) {
-  roomCourse(archive, preview);
-  const before = JSON.stringify([archive.selected, campaign().activeMap, plotted]);
-  const next = JSON.stringify([preview.source.campaignId, preview.source.mapId, preview.stops]);
-  if (plotted.length && before !== next && !confirm('Replace the unconfirmed course with this proposal?')) return;
-
-  return () => {
-    if (JSON.stringify([archive.selected, campaign().activeMap, plotted]) !== before) {
-      throw Error('The map or course changed while waiting. Select Open course preview to load the accepted proposal.');
-    }
-    roomCourse(archive, preview);
-    resetSelection();
-    plotted = openRoomCourse(archive, preview);
-    status = 'Room course loaded. Edit it or confirm when ready.';
-    render();
-  };
-}
-
-export function showGalaxyMap(initialRooms: RoomList | null) {
-  if (isSitesBuild) {
-    inbox = new RoomInbox(initialRooms, prepareRoomPreview);
-    try {
-      const pending = sessionStorage.getItem(roomPreviewKey);
-      if (pending) {
-        sessionStorage.removeItem(roomPreviewKey);
-        plotted = openRoomCourse(archive, JSON.parse(pending));
-        persist();
-        status = 'Room course loaded. Edit it or confirm when ready.';
-      }
-    } catch (cause) {
-      status = message(cause);
-    }
-  }
+export function showGalaxyMap() {
   render();
 }

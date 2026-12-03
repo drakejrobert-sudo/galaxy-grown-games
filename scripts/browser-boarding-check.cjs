@@ -204,7 +204,8 @@ async function checkCoveredHelmets(page, width, fallback = false) {
       }
       await page.goto(base + '#/map');
       await page.locator('#destination-picker summary').click();
-      for (const id of ['haven','cinder']) { await page.locator(`.destination-list [data-destination=${id}]`).click(); await page.locator('#add-stop').click(); }
+      await page.locator('#plot-course').click();
+      for (const id of ['haven','cinder']) { await page.locator(`.destination-list [data-destination=${id}]`).click(); }
       await page.locator('#confirm-course').click(); await page.locator('#toggle-prep').click();
       await page.locator('#schedule [name=encounter]').selectOption('repel-boarders');
       await page.locator('#schedule [name=step]').fill('1'); await page.locator('#schedule button').click();

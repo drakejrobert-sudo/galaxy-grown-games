@@ -5,7 +5,6 @@ import './rooms.css';
 import { surfaceNavigation } from '../site-navigation';
 import { roomRequest as api } from './client';
 import { casinoGames, casinoReportPath, casinoWinnerName, type CasinoGame, type CasinoReport } from './casino';
-import { hostRoutePanel } from './map-view';
 import { encounters, stations, type HostedRoom, type JoinedRoom, type RoomList, type Seat } from './types';
 
 document.title = 'Galaxy Grown · Rooms';
@@ -168,11 +167,6 @@ function joinedCard({ id, expiresAt, situation, seat, shop }: JoinedRoom): HTMLE
     casinoLinks.append(casino);
   }
   card.append(casinoLinks);
-  const sharedMap = element('a', 'Open shared map');
-  sharedMap.className = 'room-flight-link';
-  sharedMap.id = 'shared-map-' + seat.id;
-  sharedMap.href = '#/map/room/' + id;
-  card.append(sharedMap);
   if (shop) {
     const link = element('a', 'Open shop');
     link.href = '#/shop/room/' + id;
@@ -279,7 +273,6 @@ function hostCard(room: HostedRoom): HTMLElement {
         return shopId ? 'Shop open for players.' : 'Shop closed.';
       }));
   }
-  card.append(hostRoutePanel(room.id, room.planner, run, () => loadRooms()));
   const close = element('button', 'Close room');
   close.type = 'button';
   close.id = 'close-' + room.id;

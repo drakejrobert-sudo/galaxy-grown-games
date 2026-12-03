@@ -10,6 +10,7 @@ fs.mkdirSync(out, { recursive: true });
 const map = (id, name) => ({ id, name, description: 'Synthetic engineering fixture', decoration: 'none', destinations: [
   { id: 'a', name: 'Start', type: 'planet', x: 100, y: 200, description: 'Start here', ...(id === 'regional' ? { detailMapId: 'detail' } : {}) },
   { id: 'b', name: 'Finish', type: 'station', x: 780, y: 200, description: 'Destination' },
+  { id: 'island', name: 'Island', type: 'planet', x: 200, y: 350, description: 'Disconnected' },
   { id: 'ref', name: 'Reference', type: 'star', x: 460, y: 380, description: 'Not a stop', navigable: false },
 ], routes: [{ id: 'route', from: 'a', to: 'b', steps: 2, risk: 'Low', table: '' }], schedules: [], journey: null, location: null, log: [] });
 const fixture = { version: 2, selected: 'test', campaigns: [{ id: 'test', name: 'Polish fixture', activeMap: 'regional', maps: [map('regional', 'Regional'), map('detail', 'Detail')], encounters: [{ id: 'pause', title: 'Engineering encounter', type: 'minigame', situation: 'asteroid-field', prompt: 'Public prompt', notes: 'SECRET FIXTURE NOTE' }], tables: [] }] };
@@ -47,7 +48,13 @@ async function openPrepSection(page, name) {
       await page.getByRole('button', { name: 'Back to Regional' }).click();
       assert.equal(await page.locator('.map-canvas').evaluate(el => el.scrollLeft), scroll);
       assert.equal(await page.evaluate(() => document.activeElement.id), 'map-title');
-      for (const id of ['a', 'b']) { await page.locator(`.destination-list [data-destination=${id}]`).click(); await page.locator('#add-stop').click(); }
+      await page.locator('#plot-course').click();
+      assert.ok(await page.locator('.destination-list [data-destination=ref]').isDisabled());
+      for (const id of ['a', 'b']) { await page.locator(`.destination-list [data-destination=${id}]`).click(); }
+      assert.ok(await page.locator('.destination-list [data-destination=island]').isDisabled());
+      await page.locator('#undo-stop').click();
+      assert.ok(await page.locator('#confirm-course').isDisabled());
+      await page.locator('g[data-destination=b]').press('Enter');
       await page.locator('#confirm-course').click();
       assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Start → Finish');
       await page.locator('#toggle-prep').click();
@@ -62,6 +69,18 @@ async function openPrepSection(page, name) {
       assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('galaxy-grown-map-v1')).campaigns[0].maps[0].journey), paused);
       await page.locator('#resolve button').click(); await page.locator('#advance').click();
       await page.getByRole('heading', { name: 'Arrived at Finish' }).waitFor();
+      await page.locator('#plot-course').click();
+      assert.ok(await page.locator('#undo-stop').isDisabled());
+      await page.locator('g[data-destination=a]').press('Enter');
+      assert.ok(await page.locator('#confirm-course').isEnabled());
+      await page.locator('g[data-destination=b]').press('Enter');
+      await page.locator('#confirm-course').click();
+      await page.locator('#advance').click();
+      await page.locator('#advance').click();
+      await page.locator('#end').click();
+      await page.locator('#plot-course').click();
+      assert.equal(await page.locator('aside ol li').innerText(), 'Start');
+      await page.locator('#clear-course').click();
       await page.locator('#toggle-prep').click();
       // Upload a public synthetic raster; custom artwork suppresses bundled symbols/scenery.
       const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 90; c.height = 50; const g = c.getContext('2d'); g.fillStyle = '#173047'; g.fillRect(0, 0, 90, 50); return c.toDataURL(); });
@@ -93,7 +112,7 @@ async function openPrepSection(page, name) {
       await art.dispatchEvent('error');
       assert.equal(await page.locator('g[data-destination=a] .node-symbol').evaluate(el => getComputedStyle(el).visibility), 'visible');
       for (const situation of ['Asteroid Field', 'Space Battle']) for (const role of ['Pilot', 'Gunner', 'Bomber', 'Life Support']) {
-        await page.goto(base); await page.locator('#situation').selectOption(situation); await page.locator('#role').selectOption(role);
+        await page.goto(base + '#/flight'); await page.locator('#situation').selectOption(situation); await page.locator('#role').selectOption(role);
         await page.locator('#total').fill('16'); await page.locator('#start').click(); await page.locator('canvas').waitFor();
         await page.waitForTimeout(400); if (await page.locator('#resume').isVisible()) await page.locator('#resume').click();
         await page.locator('#canvas').focus();

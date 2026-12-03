@@ -1,7 +1,7 @@
 const key = 'galaxy-grown-prep-sections';
 
 export class PrepDisclosure {
-  private open = new Set<string>(['room-sharing']);
+  private open = new Set<string>();
 
   constructor() {
     try {

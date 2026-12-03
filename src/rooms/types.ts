@@ -1,5 +1,4 @@
 import type { Inventory, ShopSummary } from '../shops/inventory';
-import type { GuestRoutePlanner, HostRoutePlanner } from './map-types';
 import type { Role, Situation } from '../game/rules';
 
 export const stations = ['Pilot', 'Gunner', 'Bomber', 'Life Support'] as const satisfies readonly Role[];
@@ -47,7 +46,6 @@ export interface HostedRoom {
   situation: Situation | null;
   seats: Seat[];
   shopId?: string;
-  planner?: HostRoutePlanner;
 }
 
 export interface JoinedRoom {
@@ -56,7 +54,6 @@ export interface JoinedRoom {
   situation: Situation | null;
   seat: Seat;
   shop?: Inventory;
-  planner?: GuestRoutePlanner;
 }
 
 export interface RoomList {
