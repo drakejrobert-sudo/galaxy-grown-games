@@ -39,9 +39,7 @@ Open **Games → Hillside Tanks** for a shared-screen match with 2–8 named pla
 
 Open **Galaxy Map** from Home or the main navigation to plot connected courses, advance travel under GM control, and pause for random or deliberate encounters. Encounter cards can provide Asteroid Field / Space Battle / Boarding Party player links or pause for your already-open Maps VTT. The fictional demo includes planets, a ship, a station and a point of interest.
 
-**GM preparation** offers linked map/library editors, optional locally uploaded background images, system and star markers, reference-only landmarks, weighted tables, scheduled encounters and independent named campaign saves. Browse regional and detail maps without advancing travel; each map retains its own journey. Version 2 exports include every map and accept migrated version 1 saves. Private campaign maps are imported locally and are not bundled with the public app. Saves stay in this browser; export JSON backups to keep or move them. Preparation is hidden from presentation, without authentication. Travel steps and Low 10% / Medium 25% / High 50% risk are provisional. The GM decides all outcomes.
-
-On Sites, GM preparation also offers optional [private cloud saves](docs/campaign-cloud-saves.md) for the configured signed-in DM account, explicit cross-device restore, and complete downloadable backups. Pages keeps browser-local saves and accepts those backups.
+Run Galaxy Map privately on the DM screen and use separate player map images for projector or VTT reveals. **Manage crew** starts an independent crew from a Codex-authored pack, switches crews, exports progress or restores a revised backup. Each linked map retains its own journey. Active encounters show the DM notes and player prompt together. Optional private cloud saves are available on Sites.
 
 See [Galaxy Map setup, saves, and playtest checklist](docs/galaxy-map-v1.md) for setup and device checks.
 

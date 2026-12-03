@@ -1,65 +1,24 @@
-# Galaxy Map V1
+# Galaxy Map DM console
 
-Galaxy Map is a shared-screen, GM-operated travel prototype alongside Flight Deck. Open **Galaxy Map** in the app navigation (`#/map`). The fictional Lantern Sector is demo content, not campaign canon. Campaigns can contain multiple linked maps with independent journeys. The twelve Flight Deck prototypes retain their controls, roll bands, Natural 1 behavior and manual result reporting.
+Keep the console on the DM device. Show the corresponding player image through Maps VTT reveals or on the projector. The console contains encounter notes and upcoming schedules.
 
-## First journey
+## Run a crew
 
-1. Share the Galaxy Map window. Choose **Plot course**, then select Lantern Haven and Cinder; optionally add Echo Vessel. The course preview lists steps and risk. Select **Confirm course**.
-2. Open **GM preparation** while screen sharing is stopped. Schedule **Drifting asteroid field** on leg 1, step 2; return using **Present to players**.
-3. **Advance one step** checks travel once. Resolve any random encounter before advancing again. The scheduled field pauses at step 2, before arrival.
-4. Copy the player challenge link. Each player opens it on their device, chooses their station, enters the requested roll and reports their score. No game starts automatically and the link carries no campaign data.
-5. Record an optional outcome and **Resolve and resume**. Travel does not take another step until the GM advances it. VTT encounters simply pause for your already-open Maps session.
-6. At intermediate destinations, continue or **End journey / replan here**. Ending is allowed only at a destination with no active encounter. At final arrival, plot another course from that destination.
+Open **Manage crew**, choose a map pack, enter a crew name and select **Start crew from pack**. Each crew gets independent travel state. The last selected crew resumes when the console reopens. Use **Resume crew** to switch.
 
-On narrow screens the map scrolls horizontally to keep names and targets readable. The destination list provides standard keyboard/touch buttons as an alternative. Selecting a stop inspects it. During plotting, selecting a highlighted stop adds it immediately. The party’s current location starts each new course automatically once established. Use **Undo last stop** to revise the preview. Only adjacent stops may follow each other. Connections work both ways; ships are fixed destinations.
+Select **Plot course**, choose connected destinations, and confirm. Advance one step at a time. Under **Encounter control**, insert an encounter now or schedule one for a specific leg and step of the confirmed course. An encounter pauses travel and shows the prompt, DM notes and any challenge link together. Resolve it to continue. At an intermediate stop you can end the journey and replot. Browsing another map leaves travel on the first map paused until you return.
 
-## Prepare your own sector
+## Make and revise packs with Codex
 
-In **GM preparation**, create a named campaign from a blank map or the demo. Each campaign has a shared encounter library and weighted tables, plus named maps with independent destinations, routes, schedules, journeys and logs. Choose **Edit category** to author destinations, routes, encounter cards and weighted tables. Select an existing item to edit or delete it. To place a destination, click empty map space while its editor is open or enter coordinates (X 40–860, Y 50–450).
+Deliver a v2 Galaxy Map JSON archive and a separate PNG for each player map. Use the destination names and positions from the pack to label each image. Include only geography approved for the players. Keep DM notes, risk, encounter tables and spoilers in the private pack. Reveal geography during play using the VTT. Keep campaign-specific packs and images outside this games repository.
 
-Create destinations, encounter cards and a table before connecting routes. New routes default to one abstract step and Medium risk. An encounter table's positive weights determine relative selection probability; zero excludes a card. Empty or missing tables produce no random encounter and appear under Route warnings. Referenced destinations/encounters cannot be deleted until their references are removed; deleting a table clears route assignments. The current destination cannot be deleted. Map edits are locked during that map’s journey; shared library edits are locked while any map has an active journey. End affected journeys at a destination first.
+Use the archive and campaign types in `src/galaxy/model.ts` and validate with `parseArchive` in `src/galaxy/storage.ts`. Use stable IDs for maps, destinations, routes and encounters. Link regional destinations to detail maps, mark reference-only landmarks non-navigable and supply artwork inside the JSON when desired. Preserve provisional routes and source uncertainty. Exercise a known route and compare the names on both outputs.
 
-GM preparation shows **Insert encounter now**, plus scheduling by course leg and step. A schedule belongs to an occurrence of a route in that confirmed course, so revisiting a connection does not replay a previous schedule. Duplicate step schedules and scheduling in the past are rejected. Remove unused schedules in preparation. Starting a new course clears the previous schedule.
+For a mid-campaign revision, **Export crew backup**, have Codex edit a copy and **Restore backup as a separate crew**. Keep the active map, location, journey, scheduled events and log when revising. Starting from a pack resets that progress. Restores preserve it. Local saves belong to this browser and origin. Sites also offers private cloud backups for the signed-in DM.
 
-Each Advance checks the newly reached step for a scheduled encounter first. Otherwise the provisional random chance is **Low 10%, Medium 25%, High 50%**. A successful risk roll draws one card from the assigned table. Tables draw with replacement. Scheduled encounters replace that step's random check. Explicit resolution is required even on the last travel step; arrival waits for it. Inserting an encounter does not advance travel or consume a future check.
+## Historical validation
 
-Preparation is presentation separation, not authentication. Future encounter cards, schedules, GM notes and the journey log are absent from presentation. Anyone with access to this browser profile can open preparation or inspect local storage. Stop screen sharing before opening it. Exported backups contain GM preparation data; treat them accordingly.
-
-## Linked maps and reference markers
-
-Use **Viewing map** to browse maps without changing a journey, location, schedule or travel log. Selecting a destination with a **Linked detail map** exposes **Open detail map**. The linked view offers a **Back to …** control for each map that links to it. Navigation clears unconfirmed course previews and editor selection; confirmed travel and paused encounters remain on their own maps. Reload restores the selected map. Travel does not automatically transfer between map scales.
-
-In preparation, **Maps in this campaign** creates maps, edits their name/description and optional decorative orbital ellipses, or deletes them. Incoming destination links must be removed before deletion; the last map and maps with ongoing journeys cannot be deleted. Deleting a map removes its local travel history. Map descriptions are visible in presentation, so keep secrets out of them.
-
-Destination types include **system** and **star**. Set **Travel access** to **Reference marker only** for inspectable landmarks that cannot become stops, route endpoints or the party location. Reference markers have dashed outlines. All markers remain selectable through the keyboard/touch destination list. Orbital ellipses are decoration, not routes or distances.
-
-Mark speculative routes **Provisional proposal** to label their connections on the map. Their steps and risk remain editable; no table means no random encounter. No campaign geography or private starter package is bundled with the public app. Import private packages yourself and assess whether their visible geography is suitable before presenting to players.
-
-### Optional illustrated backgrounds
-
-In **Maps in this campaign**, use **Upload background** to select a local PNG, JPEG or WebP, or **Remove background** to return to the schematic. Background changes are locked during that map’s journey. Images sit beneath SVG routes, names, selection rings and the travel marker; they do not change destination coordinates or travel rules. With an image, schematic object symbols are hidden and outlines indicate selectable areas. The destination list remains available for touch and keyboard use.
-
-Use text-free artwork aligned to the existing destination positions on a 900×500 logical map. Uploads up to 10 MB and 40 million pixels are fitted without cropping into an 1800×1000 image, with dark padding if proportions differ. Saved artwork is compressed to JPEG at no more than 750 KB. Unsupported, unreadable or excessive files leave the map unchanged. Changing maps during preparation of an upload discards that result rather than applying it to a different map.
-
-Artwork is embedded in the browser save and campaign export; no image URL or public hosting is needed. Existing version 1/2 saves without images retain their schematic appearance. Imports allow embedded PNG/JPEG/WebP only, with the same 750 KB per-image cap. If an embedded image cannot be displayed, the schematic remains usable and preparation offers replacement/removal. Existing quota warnings and export recovery still apply; image-bearing saves consume more browser storage, and the overall 10 MB import limit still applies.
-
-This proof has a single background per map. Per-object images, size/layer controls, zoom and a larger presentation view are tracked in [issue #67](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/67). Private campaign artwork and proof packages are supplied separately and are not shipped in the app.
-
-### Save interface
-
-Archive version 2 keeps `selected` and `campaigns`. Each campaign contains `id`, `name`, `activeMap`, `maps`, `encounters` and `tables`. Each map contains `id`, `name`, `description`, `decoration` (`none` or `orbits`), `destinations`, `routes`, `schedules`, `journey`, `location` and `log`, plus optional embedded `backgroundImage` (a raster data URL). Destination `navigable` defaults to true; optional `detailMapId` refers to a different map inside the same campaign. Route `provisional` defaults to false. Map IDs and entity IDs are local to their campaign/map. Imports assign new campaign IDs and preserve internal map links.
-
-The existing `galaxy-grown-map-v1` storage key is retained for discovery and recovery of installed saves; the payload version is now 2. Invalid imports leave existing saves intact. Corrupt browser data stays untouched until explicit recovery, and failed writes leave an exportable in-memory campaign.
-
-## Saves and recovery
-
-Changes autosave in this browser, on this origin, under `galaxy-grown-map-v1`. There is no server or synchronization. Clearing site data, changing browser profiles, or using another device does not carry saves over. **Export this campaign** downloads a version 2 JSON backup containing every map, its travel state, the active map selection and the shared encounter library. Version 1 imports and existing browser saves are migrated to one map without changing their journey progress. Reading a legacy save does not rewrite its bytes; the next successful save writes version 2. Older app revisions cannot read version 2, so retain an existing version 1 export if you need to return to an older revision. Import validates all campaign references and journey state, then adds independent copies with new campaign IDs; it never replaces an existing campaign. Maximum import size is 10 MB.
-
-Storage and quota errors display a warning. The current in-memory campaign remains exportable. If an existing save cannot be read, its bytes are preserved and autosaving is suspended; import a backup or explicitly replace the unreadable browser save from preparation. A failed import leaves existing campaigns intact. Delete campaign requires confirmation; deleting the last campaign creates a blank replacement.
-
-## Private campaign preset
-
-To reuse a campaign starter, open **GM preparation → Install private campaign preset** and select its JSON archive. Choose the illustrated starter to keep its embedded artwork, or the schematic starter for a smaller file. Then use **Start from → Private campaign preset** and create a named campaign for each crew. Each campaign has independent maps and travel, with a fresh location, course, schedule, and log. The installed source is local to this browser and origin. Back up working campaigns through the existing export or private cloud save controls.
+Earlier release records below describe the interfaces available at the time.
 
 ## Engineering validation and owner checklist
 

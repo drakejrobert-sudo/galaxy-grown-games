@@ -1,26 +1,9 @@
 import { uid, type Campaign } from './model';
-import { parseArchive, type StorageLike } from './storage';
+import { parseArchive } from './storage';
 
-const key = 'galaxy-grown-private-preset';
-
-export function loadPreset(storage: StorageLike): Campaign | undefined {
-  const raw = storage.getItem(key);
-  return raw === null ? undefined : presetCampaign(raw);
-}
-
-function presetCampaign(raw: string): Campaign {
+export function startCrewFromPack(raw: string, name: string): Campaign {
   const archive = parseArchive(raw);
-  return archive.campaigns.find(campaign => campaign.id === archive.selected)!;
-}
-
-export function installPreset(storage: StorageLike, raw: string): Campaign {
-  const campaign = presetCampaign(raw);
-  storage.setItem(key, JSON.stringify({ version: 2, selected: campaign.id, campaigns: [campaign] }));
-  return campaign;
-}
-
-export function copyPreset(preset: Campaign, name: string): Campaign {
-  const copy = structuredClone(preset);
+  const copy = archive.campaigns.find(c => c.id === archive.selected)!;
   copy.id = uid();
   copy.name = name;
   for (const map of copy.maps) {
