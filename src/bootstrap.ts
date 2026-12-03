@@ -1,34 +1,17 @@
 // Separate entry surfaces keep map viewing independent of flight input and Phaser.
 import { siteRoute } from './site-route';
-import { roomRequest } from './rooms/client';
-import { roomIdPattern, type RoomList } from './rooms/types';
 
 window.addEventListener('hashchange', () => window.location.reload());
 const hash = window.location.hash;
 const sites = import.meta.env.MODE === 'sites';
 
-async function openMap() {
-  if (sites) {
-    const requestedRoom = hash.startsWith('#/map/room/') ? hash.slice('#/map/room/'.length) : undefined;
-    if (requestedRoom && !roomIdPattern.test(requestedRoom)) {
-      (await import('./galaxy/room-player-map')).showRoomMap([], requestedRoom);
-      return;
-    }
-    document.querySelector('#app')!.textContent = 'Opening Galaxy Map…';
-    const list = await roomRequest<RoomList>().catch(() => null);
-    if (requestedRoom || (list && !list.canHost && list.joined.length)) {
-      (await import('./galaxy/room-player-map')).showRoomMap(list?.joined ?? [], requestedRoom);
-      return;
-    }
-    (await import('./galaxy/view')).showGalaxyMap(list);
-    return;
-  }
-  (await import('./galaxy/view')).showGalaxyMap(null);
-}
-
 switch (siteRoute(hash, window.location.search, sites)) {
   case 'map':
-    openMap().catch(showLoadError);
+    if (hash.startsWith('#/map/room/')) {
+      document.querySelector('#app')!.textContent = 'Watch the DM’s shared screen for the galaxy map.';
+    } else {
+      import('./galaxy/view').then(module => module.showGalaxyMap()).catch(showLoadError);
+    }
     break;
   case 'games':
     import('./games/view').catch(showLoadError);

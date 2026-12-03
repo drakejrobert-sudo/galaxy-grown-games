@@ -39,11 +39,11 @@ Assume one DM and five players, four three-hour sessions per month, one 40-reque
 | --- | ---: | ---: |
 | Static pilot | 960 | 0.14 |
 | Shared saves, before extra reads and writes | 960 | 26.98 |
-| Five players polling every five seconds and the DM map polling every ten seconds | 48,480 | 34.10 |
+| Historical shared-map scenario with five players polling every five seconds and the DM map every ten seconds | 48,480 | 34.10 |
 | Six clients also polling every five seconds while playing | 52,800 | 34.75 |
 | Six clients instead polling every second while playing | 260,160 | 65.86 |
 
-The DM map checks all active shared rooms in one request. At ten seconds per check, twelve hours of active foreground use adds up to 4,320 requests, or about 0.65 credits of traffic. If the DM map replaces a single five-second Rooms tab for that time, its polling traffic is halved. Storage contributes about 26.83 credits per month. Cache behavior, other visits, writes, retention and traffic from other Sites change available headroom. The rate card does not establish a per-message WebSocket rate. Measure usage for a representative hosted session before budgeting real-time play.
+The current screen-shared Galaxy Map makes zero room requests. The historical estimate above assumed one DM request for all active shared rooms. At ten seconds per check, twelve hours of active foreground use adds up to 4,320 requests, or about 0.65 credits of traffic. If the DM map replaces a single five-second Rooms tab for that time, its polling traffic is halved. Storage contributes about 26.83 credits per month. Cache behavior, other visits, writes, retention and traffic from other Sites change available headroom. The rate card does not establish a per-message WebSocket rate. Measure usage for a representative hosted session before budgeting real-time play.
 
 The earlier hosted Rooms test observed 174 DM room-list requests and 688 guest room-list requests across four guest browsers in 15 minutes. Metered credits were unavailable. [Hosted Rooms workload](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/116#issuecomment-7195354225)
 

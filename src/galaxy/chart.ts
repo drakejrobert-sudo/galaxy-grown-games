@@ -1,4 +1,5 @@
-import type { SharedStop, StopType } from '../rooms/map-types';
+import type { Destination } from './model';
+type StopType = Destination['type'];
 
 export const escapeMarkup = (value: unknown) => String(value ?? '')
   .replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]!));
@@ -34,7 +35,7 @@ interface ChartStopOptions {
   elementId?: string;
 }
 
-export function chartStop({ id, name, x, y, type = 'point' }: SharedStop, options: ChartStopOptions) {
+export function chartStop({ id, name, x, y, type = 'point' }: Destination, options: ChartStopOptions) {
   const { failed, illustrated, selected, actionable, reference, current, label, elementId } = options;
   const radius = illustrated ? illustratedRadii[type] : 23;
   return `<g class="destination node-${type}${reference ? ' reference-marker' : ''}${selected ? ' selected' : ''}${actionable ? '' : ' unavailable-stop'}" data-destination="${escapeMarkup(id)}"${elementId ? ` id="${escapeMarkup(elementId)}"` : ''} tabindex="${actionable ? '0' : '-1'}" role="button"${actionable ? '' : ' aria-disabled="true"'} aria-pressed="${selected}" aria-label="${escapeMarkup(label ?? `Select ${name}${reference ? ' — reference only' : ''}${current ? ' — current location' : ''}`)}"><circle cx="${x}" cy="${y}" r="${radius}"/><text x="${x}" y="${y+5}" class="node-symbol">${categorySymbols[type]}</text>${!illustrated ? art(categoryArt[type], x-21, y-21, 42, 42, 'destination-art', failed) : ''}${selected ? `<path class="selection-brackets" d="M${x-29} ${y-17}v-12h12 M${x+17} ${y-29}h12v12 M${x+29} ${y+17}v12h-12 M${x-17} ${y+29}h-12v-12"/>` : ''}<text x="${x}" y="${y+(illustrated ? radius + ({ planet: 21, star: 21, ship: 21, station: 21, system: 21, point: 23 })[type] : 44)}" class="node-label">${escapeMarkup(name)}</text></g>`;

@@ -1,7 +1,6 @@
 import { loadDemoShops } from '../shops/demos';
 import { shopAction } from '../shops/api';
 import { maxShopBytes, type ShopSummary } from '../shops/inventory';
-import { changeRoomMap, decideRouteProposal, roomMapAction, roomMapArtwork, routePlanners, submitRouteProposal } from './map-api';
 import { readCasinoSettlement, type CasinoReport } from './casino';
 import { encounters, readRoomReport, stations, type HostedRoom, type JoinedRoom, type RoomList, type Seat } from './types';
 
@@ -112,7 +111,7 @@ async function readForm(request: Request, maximumBytes = 1024): Promise<Record<s
 }
 
 type SeatRow = Omit<Seat, 'report'> & { report: string | null };
-type JoinedRow = SeatRow & { inventory?: string; hasMap?: number; roomId: string; expiresAt: number; situation: JoinedRoom['situation'] };
+type JoinedRow = SeatRow & { inventory?: string; roomId: string; expiresAt: number; situation: JoinedRoom['situation'] };
 
 function toSeat({ id, name, station, startedAt, report }: SeatRow): Seat {
   return { id, name, station, startedAt, report: report === null ? null : JSON.parse(report) };
@@ -203,9 +202,8 @@ export async function roomApi(
       const [joinedRows, hostedRows, shopList] = await Promise.all([
         db.prepare(`
           SELECT r.id AS roomId, r.expires_at AS expiresAt, r.situation,
-            s.inventory, rm.revision IS NOT NULL AS hasMap, m.id, m.name, m.station, m.started_at AS startedAt, m.report
+            s.inventory, m.id, m.name, m.station, m.started_at AS startedAt, m.report
           FROM room_members m JOIN rooms r ON r.id = m.room_id
-          LEFT JOIN room_maps rm ON rm.room_id = r.id
           LEFT JOIN shops s ON s.id = r.shop_id AND s.owner_id = r.owner_id
           WHERE m.user_id IN (?, ?) AND r.closed_at IS NULL AND r.expires_at > ?
           ORDER BY r.expires_at DESC
@@ -213,37 +211,29 @@ export async function roomApi(
         dmId
           ? db.prepare(`
               SELECT r.id, r.code, r.expires_at AS expiresAt, r.situation,
-                r.shop_id AS shopId, rm.revision IS NOT NULL AS hasMap, m.id AS seatId, m.name, m.station, m.started_at AS startedAt, m.report
+                r.shop_id AS shopId, m.id AS seatId, m.name, m.station, m.started_at AS startedAt, m.report
               FROM rooms r LEFT JOIN room_members m ON m.room_id = r.id
-              LEFT JOIN room_maps rm ON rm.room_id = r.id
               WHERE r.owner_id = ? AND r.closed_at IS NULL AND r.expires_at > ?
               ORDER BY r.expires_at DESC, m.name COLLATE NOCASE, m.id
-            `).bind(dmId, now).all<Omit<HostedRoom, 'seats'> & Omit<SeatRow, 'id'> & { seatId: string | null; hasMap: number }>()
+            `).bind(dmId, now).all<Omit<HostedRoom, 'seats'> & Omit<SeatRow, 'id'> & { seatId: string | null }>()
           : { results: [] },
         dmId ? db.prepare("SELECT id, json_extract(inventory, '$.name') AS name FROM shops WHERE owner_id = ? ORDER BY name COLLATE NOCASE, id").bind(dmId).all<ShopSummary>() : { results: [] },
       ]);
       const hosted = new Map<string, HostedRoom>();
-      const planners: Promise<void>[] = [];
-      for (const { id, code, expiresAt, situation, seatId, hasMap, shopId, ...seat } of hostedRows.results) {
+      for (const { id, code, expiresAt, situation, seatId, shopId, ...seat } of hostedRows.results) {
         let room = hosted.get(id);
         if (!room) {
           room = { id, code, expiresAt, situation, seats: [] };
           if (shopId) room.shopId = shopId;
           hosted.set(id, room);
-          if (hasMap) {
-            const hostRoom = room;
-            planners.push(routePlanners(db, id).then(planner => { hostRoom.planner = planner; }));
-          }
         }
         if (seatId) room.seats.push(toSeat({ id: seatId, ...seat }));
       }
       const joined = joinedRows.results.map(row => {
         const room = toJoinedRoom(row);
         if (row.inventory) room.shop = JSON.parse(row.inventory);
-        if (row.hasMap) planners.push(routePlanners(db, room.id, room.seat.id).then(planner => { room.planner = planner; }));
         return room;
       });
-      await Promise.all(planners);
       return json({ canHost: Boolean(dmId), hosted: [...hosted.values()], joined, ...(shopList.results.length ? { shops: shopList.results } : {}) } satisfies RoomList);
     }
 
@@ -324,26 +314,6 @@ export async function roomApi(
       if (!dmId) return error('Only the signed-in DM can manage shops.', 403);
       const body = method === 'PUT' ? await readForm(request, libraryShop ? maxShopBytes + 128 : 1024) : null;
       return await shopAction(db, dmId, roomShop?.[1], libraryShop?.[1], method, body, now);
-    }
-
-    const mapAction = url.pathname.match(roomMapAction);
-    if (mapAction) {
-      const [, roomId, target, proposalId] = mapAction;
-      if (target === 'map/artwork' && method === 'GET') {
-        return await roomMapArtwork(db, roomId, url.searchParams.get('revision') ?? '', now,
-          dmId ?? null, accountId ?? null, anonymousId) ?? error('Room artwork is unavailable.', 404);
-      }
-      const share = target === 'map' && method === 'PUT';
-      const decide = Boolean(proposalId) && method === 'PUT';
-      const submit = target === 'proposals' && method === 'POST';
-      if (!share && !decide && !submit) return error('Room action not found.', 404);
-      if ((share || decide) && !dmId) return error('Only the signed-in DM can manage this room.', 403);
-      const fields = await readForm(request, share ? 1_150_000 : 8192);
-      const result = share ? await changeRoomMap(db, roomId, dmId!, now, fields)
-        : decide ? await decideRouteProposal(db, roomId, dmId!, proposalId, now, fields)
-          : await submitRouteProposal(db, roomId, accountId ?? null, anonymousId, now, fields);
-      if ('error' in result) return error(result.error, result.status);
-      return result.data === null ? new Response(null, { status: 204, headers: noStore }) : json(result.data);
     }
 
     const action = url.pathname.match(roomAction);

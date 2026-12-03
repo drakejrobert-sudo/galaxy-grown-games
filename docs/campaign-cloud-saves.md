@@ -1,6 +1,6 @@
 # Private campaign cloud saves
 
-On Sites, open **Galaxy Map → GM preparation → Private cloud saves**. Refresh the list and sign in if asked. Cloud saves are currently restricted to Drake’s signed-in DM account, using the same configured account as Rooms. Other visitors can still use local saves and downloaded backups. Local editing and backups still work without signing in or connecting to the server.
+On Sites, open **Galaxy Map → Private cloud saves**. Refresh the list and sign in if asked. Cloud saves are currently restricted to Drake’s signed-in DM account, using the same configured account as Rooms. Other visitors can still use local saves and downloaded backups. Local travel and backups still work without signing in or connecting to the server.
 
 **Save local campaign as new cloud copy** captures the active campaign, all its maps, libraries, journeys and artwork. **Update selected cloud save** replaces the selected cloud revision after confirmation. Nothing uploads automatically. Local edits after a snapshot was captured need another explicit save.
 
