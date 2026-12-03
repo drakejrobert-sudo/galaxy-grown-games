@@ -1,6 +1,6 @@
 # Boarding Party Pilot in Three.js
 
-Choose **3D cockpit (experimental)** in Boarding Party / Pilot. **Classic (Phaser)** is selected by default. After a standalone run, choose **Same course in Classic** or **Same course in 3D** to reuse that course's seed and check. **Retry** generates a new field. The renderer does not affect the GM report, rating, Room assignment, or campaign outcome.
+**3D cockpit** is selected by default in Boarding Party / Pilot, including assigned Room launches. Choose **Classic (Phaser)** from the same menu for comparison or fallback. After a standalone run, choose **Same course in Classic** or **Same course in 3D** to reuse that course's seed and check. **Retry** generates a new field. The renderer does not affect the GM report, rating, Room assignment, or campaign outcome.
 
 ## Architecture
 

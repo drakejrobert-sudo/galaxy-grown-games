@@ -31,7 +31,7 @@ ${surfaceNavigation('Flight Deck')}
     <h2>Prepare for flight</h2>
     <p id="room-flight-assignment" class="help" role="status" hidden></p>
     <div class="fields"><label>Situation<select id="situation"><option>Asteroid Field</option><option>Space Battle</option><option>Boarding Party</option></select></label><label>Crew position<select id="role"><option>Pilot</option><option id="role-gunner">Gunner</option><option id="role-bomber">Bomber</option><option id="role-life-support">Life Support</option></select></label></div>
-    <label id="pilot-renderer-field" hidden>Cockpit view<select id="pilot-renderer"><option value="classic">Classic (Phaser)</option><option value="3d">3D cockpit (experimental)</option></select></label>
+    <label id="pilot-renderer-field" hidden>Cockpit view<select id="pilot-renderer"><option value="3d">3D cockpit</option><option value="classic">Classic (Phaser)</option></select></label>
     <label for="total">Check total <span class="muted">including modifiers</span></label>
     <input id="total" name="total" type="text" autocomplete="off" placeholder="Enter your final total" aria-describedby="total-help error" required />
     <p id="total-help" class="help">Roll once before starting: 1d20 + your Dexterity (Acrobatics) modifier. Include applicable proficiency only once; enter the final total. Negative totals are allowed. Select Natural 1 separately if the d20 shows 1.</p>

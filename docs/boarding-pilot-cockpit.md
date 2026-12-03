@@ -13,7 +13,7 @@ The ship moves forward automatically. Strafe with arrows or WASD. On a touch scr
 - The four bands keep their existing strafe speeds and use provisional required-ring opening radii of 46, 56, 66, and 76 logical units from Hard to Very Easy. The first ring is centered. Ring locations and the debris around optional rings stay fixed. The rest of the field rerolls on retry.
 - Pause freezes the course and clears active input. The manual GM report includes ring counts, misses, raw points, hull and the end reason. The GM decides the campaign outcome.
 
-The optional [Three.js cockpit](boarding-pilot-3d.md) uses this same course and rules. Classic Phaser is the default view.
+The default [Three.js cockpit](boarding-pilot-3d.md) and the Classic Phaser view both use this course and rules.
 
 ## Engineering and owner playtest
 
