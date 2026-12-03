@@ -109,6 +109,7 @@ test('three missed gates each launch one dodgeable attack, including a miss at t
 test('missiles and probes hit a stationary pilot after the warning and respect collision grace', () => {
   for (const kind of ['missile', 'probe']) for (const dt of [1 / 60, 1 / 30, .05]) {
     const s = createBoardingPilot(config);
+    s.debris = [];
     Object.assign(s, { x: 440, elapsed: 3.99, misses: kind === 'probe' ? 1 : 0 });
     stepBoardingPilot(s, config, idle, dt);
     const attack = s.attack!;

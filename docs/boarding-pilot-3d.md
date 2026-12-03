@@ -24,7 +24,7 @@ For comparison, use the same seed, check total, effective control inputs, viewpo
 
 ## Engineering evidence
 
-Checked implementation `7c77fcc` against baseline `0ad70b7`. The unit suite passed 447 tests. TypeScript, both Vite production targets, and the Sites Worker package checks passed. The portable skill passed the skill validator. The two npm audit findings for existing build tooling appeared in both the baseline and prototype.
+Checked implementation `7c77fcc` against baseline `0ad70b7`. The unit suite passed 447 tests. An existing attack-only test now clears randomized debris from its fixture so debris cannot consume collision grace before the missile or probe arrives. TypeScript, both Vite production targets, and the Sites Worker package checks passed. The portable skill passed the skill validator. The two npm audit findings for existing build tooling appeared in both the baseline and prototype.
 
 - Desktop Chrome 158 on an Apple M5 ran both views at 1000 × 950 using the same seed and scripted pointer steering through the live input handlers. Both cleared 15/15 rings with 3/3 hull, scored 1,500 points, and produced identical copied GM reports. The browser also exercised keyboard steering, pause/resume, blur, retry, comparison and engine switches.
 - Emulated 390 × 844 touch and 844 × 390 landscape launched and played on both the Pages artifact and local Sites Worker. The desktop regression checked all twelve Phaser stations at five viewport sizes. Games, Galaxy Map and Casino Coolio loaded after switching away. The regression harness suppressed the existing missing favicon request.
