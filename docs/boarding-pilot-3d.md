@@ -22,6 +22,26 @@ Run `npm test`, `npm run build -- --outDir dist/pages`, and `npm run build:sites
 
 For comparison, use the same seed, check total, effective control inputs, viewport and sample duration. Record initial and lazy network requests, bundle sizes and frame intervals separately. Treat desktop Chromium and emulated touch as engineering checks. Sustained iPhone and iPad Safari performance must be measured on those devices.
 
+## Engineering evidence
+
+Checked implementation `7c77fcc` against baseline `0ad70b7`. The unit suite passed 447 tests. TypeScript, both Vite production targets, and the Sites Worker package checks passed. The portable skill passed the skill validator. The two npm audit findings for existing build tooling appeared in both the baseline and prototype.
+
+- Desktop Chrome 158 on an Apple M5 ran both views at 1000 × 950 using the same seed and scripted pointer steering through the live input handlers. Both cleared 15/15 rings with 3/3 hull, scored 1,500 points, and produced identical copied GM reports. The browser also exercised keyboard steering, pause/resume, blur, retry, comparison and engine switches.
+- Emulated 390 × 844 touch and 844 × 390 landscape launched and played on both the Pages artifact and local Sites Worker. The desktop regression checked all twelve Phaser stations at five viewport sizes. Games, Galaxy Map and Casino Coolio loaded after switching away. The regression harness suppressed the existing missing favicon request.
+- Chrome forced WebGL context loss and confirmed that leaving releases the context and removes the Three.js canvas. Blocking the 3D chunk or WebGL 2 reached the Classic fallback. A fixture-backed Room player run produced one start and one submitted GM report. A renderer startup failure produced no Room start. The Room checks used synthetic data.
+
+| Pages JavaScript phase | Baseline minified / gzip | Prototype minified / gzip |
+| --- | ---: | ---: |
+| Flight Deck setup | 94.39 / 30.17 kB | 96.95 / 31.08 kB |
+| Additional Phaser launch | 1,272.44 / 351.03 kB | 1,272.38 / 351.00 kB |
+| Additional 3D launch | — | 564.14 / 142.13 kB |
+
+Network inspection confirmed that setup loads the shell only. Each renderer launch downloads its own engine. The Sites 3D chunk is also about 142.13 kB gzip. The packaged Sites Worker measured 2.31 MB gzip against the existing 3 MB check. Vite reports a large-chunk advisory for each deferred engine.
+
+The 60-second desktop samples used the same 480 × 560 logical playfield. Both ran near 60 FPS. The 3D median was 16.7 ms and the 95th percentile was 16.7–16.8 ms, with about 62 WebGL draws per frame at the median. Classic measured 16.7 ms at both the median and 95th percentile. Neither sample had a frame interval above 33.4 ms. The sample measures desktop browser frame intervals. Safari frame pacing still needs a device measurement.
+
+**Acceptance pending.** Public Sites publication requires separate approval. WebGL 2 failure returns the player to setup to start in Classic. The interrupted run does not carry its score across renderers. Physical iPhone and iPad Safari input, readability, and sustained frame pacing remain open. [Owner playtest issue #145](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/145)
+
 ## Owner playtest
 
 1. On iPhone Safari, open Boarding Party / Pilot, choose **3D cockpit**, enter a valid check, and launch. Try touch drag in portrait and landscape and verify Pause is reachable.
