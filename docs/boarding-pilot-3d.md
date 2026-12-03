@@ -38,7 +38,7 @@ Checked implementation `7c77fcc` against baseline `0ad70b7`. The unit suite pass
 
 Network inspection confirmed that setup loads the shell only. Each renderer launch downloads its own engine. The Sites 3D chunk is also about 142.13 kB gzip. The packaged Sites Worker measured 2.31 MB gzip against the existing 3 MB check. Vite reports a large-chunk advisory for each deferred engine.
 
-The 60-second desktop samples used the same 480 × 560 logical playfield. Both ran near 60 FPS. The 3D median was 16.7 ms and the 95th percentile was 16.7–16.8 ms, with about 62 WebGL draws per frame at the median. Classic measured 16.7 ms at both the median and 95th percentile. Neither sample had a frame interval above 33.4 ms. The sample measures desktop browser frame intervals. Safari frame pacing still needs a device measurement.
+The 60-second desktop samples used the same 480 × 560 logical playfield. Both ran near 60 FPS. The 3D median was 16.7 ms and the 95th percentile was 16.7–16.8 ms, with about 62 WebGL draws per frame at the median. Classic measured 16.7 ms at the median and 16.7–16.8 ms at the 95th percentile. Neither sample had a frame interval above 33.4 ms. The sample measures desktop browser frame intervals. Safari frame pacing still needs a device measurement.
 
 **Acceptance pending.** Public Sites publication requires separate approval. WebGL 2 failure returns the player to setup to start in Classic. The interrupted run does not carry its score across renderers. Physical iPhone and iPad Safari input, readability, and sustained frame pacing remain open. [Owner playtest issue #145](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/145)
 
