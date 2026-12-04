@@ -227,3 +227,15 @@
     padding-inline: 10px;
   }
 }
+
+#life-practice-setup { margin-top: 8px; justify-content: stretch; }
+#life-practice-setup button { flex: 1 1 9rem; }
+#play[data-encounter-complete="true"] .flight-stage { display: none; }
+#life-practice-result {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  align-self: start;
+  text-align: center;
+  padding: 16px 0;
+}
+#life-practice-result h3 { margin: 0 0 12px; color: var(--mint); }

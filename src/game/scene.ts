@@ -3,7 +3,7 @@ import type { InputFrame } from './input';
 import { AFT_RACK_VIEW, boardingAftInput, projectAftPoint, projectAftRing } from './boarding-aft-view';
 import {
   createBoardingPilot, advanceBoardingPilotFrame, boardingPilotAttackPosition, BOARDING_PILOT_FORWARD_SPEED, PILOT_RADIUS, type BoardingPilotState,
-  createBoarding, stepBoarding, BOARDING_INTERIOR_SLOTS, BOARDING_DEPTHS, boardingCover, boardingBoarderPose, boardingAirlockTargetActive, BOARDING_AIRLOCK_TARGETS, BOARDING_EJECTION_TIME, BOARDING_VENT_WARNING, BOARDING_VENT_RECHARGE, difficultyFor, BOARDING_LINE, BOARDING_CYCLE, BOARDING_WARNING, BOARDING_CARRIER_RADIUS, boardingTurretPose, boardingTurretBreachSoon, BOARDING_MINE_LIFETIME, BOARDING_MINE_COOLDOWN, boardingBlastRadius, type BoardingState, type BoardingInput,
+  createBoarding, createBoardingLifePractice, advanceBoardingLifePractice, stepBoarding, BOARDING_INTERIOR_SLOTS, BOARDING_DEPTHS, boardingCover, boardingBoarderPose, boardingAirlockTargetActive, BOARDING_AIRLOCK_TARGETS, BOARDING_EJECTION_TIME, BOARDING_VENT_WARNING, BOARDING_VENT_RECHARGE, difficultyFor, BOARDING_LINE, BOARDING_CYCLE, BOARDING_WARNING, BOARDING_CARRIER_RADIUS, boardingTurretPose, boardingTurretBreachSoon, BOARDING_MINE_LIFETIME, BOARDING_MINE_COOLDOWN, boardingBlastRadius, type BoardingState, type BoardingInput,
   createSpaceGunner, stepSpaceGunner, SPACE_GUNNER_DEFENSE_LINE, type SpaceGunnerInput, type SpaceGunnerState, type SpaceGunnerAttacker,
   gunnerTargetAt, gunnerFireEvery, GUNNER_SHOT_FEEDBACK_SECONDS, type GunnerShotFeedback,
   createBomber, createFlight, createGunner, createLifeSupport, createSpaceBattleBomber, createSpaceBattlePilot, stepBomber,
@@ -22,6 +22,7 @@ type Point = { x: number; y: number };
 
 export class FlightScene extends Phaser.Scene {
   boarding = createBoarding('Gunner');
+  private boardingLifePractice = false;
   boardingPilot = createBoardingPilot({ total: 10, naturalOne: false });
   onBoardingPilotStep: (state: BoardingPilotState) => void = () => {};
   readBoardingFrame: () => InputFrame<BoardingInput> = () => ({ first: {x:0,y:0,firing:false}, continued: {x:0,y:0,firing:false} });
@@ -180,8 +181,11 @@ export class FlightScene extends Phaser.Scene {
     this.config = config;
     this.situation = situation;
     this.role = role;
+    this.boardingLifePractice = practice && situation === 'Boarding Party' && role === 'Life Support';
     if (situation === 'Boarding Party' && role === 'Pilot') this.boardingPilot = createBoardingPilot(config, pilotRandom);
-    else if (situation === 'Boarding Party' && role !== 'Pilot') this.boarding = createBoarding(role);
+    else if (situation === 'Boarding Party' && role !== 'Pilot') {
+      this.boarding = this.boardingLifePractice ? createBoardingLifePractice() : createBoarding(role);
+    }
     this.flight = createFlight();
     this.gunner = createGunner();
     this.spaceGunner = createSpaceGunner();
@@ -225,6 +229,12 @@ export class FlightScene extends Phaser.Scene {
     if (this.situation === 'Boarding Party') {
       if (this.boarding.finished) { this.activeFlight = false; return; }
       const frame = this.readBoardingFrame();
+      if (this.boardingLifePractice) {
+        advanceBoardingLifePractice(this.boarding, frame, milliseconds);
+        if (this.boarding.finished) this.activeFlight = false;
+        this.onBoardingStep(this.boarding);
+        return;
+      }
       // Before the first substep, the world rack still matches the last painted frame.
       const first = this.role === 'Bomber' ? boardingAftInput(frame.first, mineDropPosition(this.boarding)) : frame.first;
       for (let i = 0; i < Math.ceil(milliseconds / 50); i++) {
@@ -732,7 +742,7 @@ export class FlightScene extends Phaser.Scene {
   private paintBoardingMode(g: Phaser.GameObjects.Graphics) {
     const s = this.boarding;
     if (s.role === 'Life Support') {
-      if (s.elapsed < 5) {
+      if (!this.boardingLifePractice && s.elapsed < 5) {
         g.fillStyle(0x0a1425, .8); g.fillRoundedRect(12, 14, 456, 52, 6);
         this.drawLabel('HOLD THE CORRIDOR', 240, 28, 15, '#79e1ce');
         this.drawLabel('Shoot raised rifles • Shoot glowing door targets', 240, 51, 11);

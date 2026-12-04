@@ -9,6 +9,7 @@ import type { ThreeFlight } from './game/three/flight';
 import { createBomberInput, createGunnerInput, createInput, createLifeSupportInput, createSpaceBomberInput, createSpaceLifeInput, createSpaceGunnerInput } from './game/input';
 import {
   boardingScoreFor, boardingScoreMode, boardingResultText, boardingOutcome, boardingVictoryBonus,
+  BOARDING_LIFE_PRACTICE_CONFIG, type BoardingState,
   boardingPilotScore, boardingPilotOutcome, boardingPilotResultText, pilotCourseRandom, type BoardingPilotState, type SpaceBattlePilotState,
   spaceGunnerResultText, spaceGunnerScoreFor,
   bomberResultText, bomberScoreFor, difficultyFor, parseTotal, resultText, scoreFor,
@@ -40,6 +41,10 @@ ${surfaceNavigation('Flight Deck')}
     <p id="error" class="error" role="alert"></p>
     <button id="start" class="primary" type="submit"><span id="start-label">Start challenge</span> <span>↗</span></button>
     <button id="practice-launcher" type="button" hidden>Practice launcher</button>
+    <div id="life-practice-setup" class="practice-result-actions" hidden>
+      <button id="life-practice-classic" type="button">Practice in Classic</button>
+      <button id="life-practice-3d" type="button">Practice in 3D</button>
+    </div>
     <p id="load-status" class="help" role="status" aria-live="polite"></p>
     <p id="controls-help" class="help">Arrow keys / WASD to steer. On touch screens, hold and drag in the flight area. The ship follows at its movement speed.</p>
   </form>
@@ -59,6 +64,13 @@ ${surfaceNavigation('Flight Deck')}
     <div class="practice-result-actions">
       <button id="practice-start" class="primary" type="button" aria-describedby="practice-outcome">Start challenge</button>
       <button id="practice-retry" type="button">Try again</button>
+    </div>
+  </div>
+  <div id="life-practice-result" hidden>
+    <h3 id="life-practice-outcome"></h3>
+    <div class="practice-result-actions">
+      <button id="life-practice-retry" class="primary" type="button">Retry encounter</button>
+      <button id="life-practice-compare" type="button"></button>
     </div>
   </div>
   <div id="route-controls" class="route-controls" aria-label="Life Support routing switch" hidden><button id="route-thrusters" type="button" aria-pressed="false"><span>▲</span>Thrusters<small>1</small></button><button id="route-shields" type="button" aria-pressed="true"><span>●</span>Shields<small>2</small></button><button id="route-guns" type="button" aria-pressed="false"><span>✛</span>Guns<small>3</small></button></div>
@@ -119,13 +131,13 @@ const spaceBomberInput = createSpaceBomberInput(canvas, action);
 const lifeSupportInput = createLifeSupportInput(canvas, routeButtons);
 const spaceLifeInput = createSpaceLifeInput({ left: get('move-left'), right: get('move-right'), jump: get('jump') });
 let game: Phaser.Game | null = null;
-let pilot3d: ThreeFlight | null = null;
+let run3d: ThreeFlight | null = null;
 let shownPilotMode: Situation | null = null;
 let pilotCourseSeed = 0;
 
-function disposePilot3d() {
-  const run = pilot3d;
-  pilot3d = null;
+function dispose3d() {
+  const run = run3d;
+  run3d = null;
   run?.dispose();
   pilotFeedback.hidden = true;
 }
@@ -141,6 +153,8 @@ let config: FlightConfig = { total: 10, naturalOne: false };
 let role: Role = 'Pilot';
 let situation: Situation = 'Asteroid Field';
 let practice = false;
+type PracticeRenderer = 'classic' | '3d';
+let lifePractice: PracticeRenderer | undefined;
 function usesCockpitPilot() { return situation === 'Boarding Party' && role === 'Pilot'; }
 function canCompareSpacePilot() { return situation === 'Space Battle' && role === 'Pilot' && !roomFlight; }
 function usesRifleControls() {
@@ -281,6 +295,7 @@ function refreshSetup() {
     shownPilotMode = selectedSituation;
     pilotRenderer.value = selectedSituation === 'Boarding Party' ? '3d' : 'classic';
   }
+  get('life-practice-setup').hidden = Boolean(roomFlight) || selectedSituation !== 'Boarding Party' || selectedRole !== 'Life Support';
   practiceLauncher.hidden = selectedSituation !== 'Asteroid Field' || selectedRole !== 'Bomber';
   const asteroidRolls: Record<Role, string> = {
     Pilot: 'your Dexterity (Acrobatics) modifier',
@@ -329,7 +344,7 @@ if (typeof location !== 'undefined') refreshSetup();
 function setPaused(value: boolean, interrupted = false) {
   if (!inFlight) return;
   paused = value;
-  if (pilot3d) pilot3d.setActive(!value);
+  if (run3d) run3d.setActive(!value);
   else if (scene) scene.activeFlight = !value;
   input.enable(!value && role === 'Pilot', usesCockpitPilot());
   spaceGunnerInput.enable(!value && usesRifleControls());
@@ -355,11 +370,11 @@ document.addEventListener('visibilitychange', () => {
 function resetSetup() {
   launchPending = false; pauseOnReady = false;
   inFlight = false; if (scene) scene.activeFlight = false; input.enable(false); gunnerInput.enable(false); spaceGunnerInput.enable(false); bomberInput.enable(false); spaceBomberInput.enable(false); lifeSupportInput.enable(false); spaceLifeInput.enable(false); paused = false;
-  disposePilot3d();
+  dispose3d();
   get('pause-overlay').hidden = true; show('setup'); total.focus();
 }
 get('abandon').addEventListener('click', resetSetup);
-window.addEventListener('pagehide', () => { if (pilot3d) resetSetup(); });
+window.addEventListener('pagehide', () => { if (run3d) resetSetup(); });
 get('again').addEventListener('click', () => {
   if (roomFlight) location.assign('./#/rooms');
   else resetSetup();
@@ -375,9 +390,11 @@ function preparePlayLayout() {
   get('play').setAttribute('data-role', role);
   get('play').setAttribute('data-situation', situation);
   get('play').setAttribute('data-practice', String(practice));
-  get('play').setAttribute('data-renderer', pilot3d ? '3d' : 'classic');
+  get('play').setAttribute('data-renderer', run3d ? '3d' : 'classic');
   get('flight-hud').hidden = practice;
   practiceResult.hidden = true;
+  get('life-practice-result').hidden = true;
+  get('play').setAttribute('data-encounter-complete', 'false');
   practiceExit.hidden = !practice;
   get('pause').hidden = false;
   action.hidden = role !== 'Bomber';
@@ -408,7 +425,7 @@ function launch() {
   const startPaused = pauseOnReady || document.hidden;
   launchPending = false;
   pauseOnReady = false;
-  if (pilot3d) pilot3d.attach(canvas);
+  if (run3d) run3d.attach(canvas);
   else {
     const random = usesCockpitPilot() || canCompareSpacePilot() ? pilotCourseRandom(pilotCourseSeed) : undefined;
     scene!.begin(config, situation, role, practice, random);
@@ -435,11 +452,11 @@ function launch() {
   get('score').textContent = '0';
   get('hull').textContent = role === 'Life Support'
     ? situation === 'Space Battle' ? `${SPACE_LIFE_MAX_INTEGRITY} / ${SPACE_LIFE_MAX_INTEGRITY}` : `${LIFE_SUPPORT_MAX_INTEGRITY} / ${LIFE_SUPPORT_MAX_INTEGRITY}` : '3 / 3';
-  get('mode-label').textContent = `${situation.toUpperCase()} / ${role.toUpperCase()}${pilot3d ? ' · 3D COCKPIT' : ''}`;
+  get('mode-label').textContent = `${situation.toUpperCase()} / ${role.toUpperCase()}${run3d ? ' · 3D COCKPIT' : ''}`;
   get('play-help').textContent = role === 'Pilot'
     ? situation === 'Space Battle'
       ? 'Collect fuel cells · Evade ships and fire · Arrow keys / WASD or hold and drag' +
-        (pilot3d ? ' · Amber edges warn of off-screen shots' : '')
+        (run3d ? ' · Amber edges warn of off-screen shots' : '')
       : 'Avoid asteroids · Arrow keys / WASD · Hold and drag to steer'
     : role === 'Gunner'
       ? situation === 'Space Battle' ? spaceGunnerHelp : 'Automatic flight · Touch to aim/fire · Mouse to aim, click to fire'
@@ -472,13 +489,16 @@ function launch() {
     canvas.setAttribute('aria-label', `Boarding Party / ${role}. ${boardingHelp[role]}`);
     get('flight-status').textContent = `${difficultyFor(config.total)} · Check ${config.total} · ${config.naturalOne ? 'Natural 1: ' + (role === 'Life Support' ? 'double airlock recharge' : impairment) : 'Standard station systems'}`;
   }
-  if (practice) {
+  if (lifePractice) {
+    get('mode-label').textContent = `CORRIDOR PRACTICE · ${lifePractice === '3d' ? '3D' : 'CLASSIC'}`;
+    get('flight-status').textContent = 'Shoot when the boarder exposes their rifle or the airlock switch lights up.';
+  } else if (practice) {
     get('mode-label').textContent = 'LAUNCHER PRACTICE';
     get('flight-status').textContent = 'Place a mine in the approaching asteroid’s path.';
   }
   if (startPaused) setPaused(true);
   else {
-    pilot3d?.setActive(true);
+    run3d?.setActive(true);
     canvas.focus();
   }
 }
@@ -490,10 +510,10 @@ function setLoading(value: boolean) {
   roleSelect.disabled = value || Boolean(roomFlight);
   situationSelect.disabled = value || Boolean(roomFlight);
   pilotRenderer.disabled = value;
-  for (const id of ['pilot-retry', 'pilot-compare', 'again']) get<HTMLButtonElement>(id).disabled = value;
+  for (const id of ['pilot-retry', 'pilot-compare', 'again', 'life-practice-classic', 'life-practice-3d', 'life-practice-retry', 'life-practice-compare']) get<HTMLButtonElement>(id).disabled = value;
   get('start-label').textContent = value && !practice ? 'Loading flight…' : 'Start challenge';
   get('load-status').textContent = value
-    ? practice ? 'Preparing launcher practice…' : 'Preparing the game. Your challenge will start when it is ready.'
+    ? lifePractice ? 'Preparing corridor practice…' : practice ? 'Preparing launcher practice…' : 'Preparing the game. Your challenge will start when it is ready.'
     : '';
 }
 get('flight-form').addEventListener('submit', e => {
@@ -503,6 +523,12 @@ get('flight-form').addEventListener('submit', e => {
 practiceLauncher.addEventListener('click', () => startFlight(true));
 get('practice-retry').addEventListener('click', () => startFlight(true));
 get('practice-start').addEventListener('click', () => startFlight(false));
+get('life-practice-classic').addEventListener('click', () => startFlight(true, undefined, 'classic'));
+get('life-practice-3d').addEventListener('click', () => startFlight(true, undefined, '3d'));
+get('life-practice-retry').addEventListener('click', () => startFlight(true, undefined, lifePractice));
+get('life-practice-compare').addEventListener('click', () => {
+  void startFlight(true, undefined, lifePractice === '3d' ? 'classic' : '3d');
+});
 get('pilot-retry').addEventListener('click', () => startFlight(false));
 get('pilot-compare').addEventListener('click', () => {
   if (loading || launchPending) return;
@@ -510,7 +536,7 @@ get('pilot-compare').addEventListener('click', () => {
   void startFlight(false, pilotCourseSeed);
 });
 
-async function startFlight(drill: boolean, sameCourseSeed?: number) {
+async function startFlight(drill: boolean, sameCourseSeed?: number, encounter?: PracticeRenderer) {
   if (loading || launchPending || (roomFlight && !assignment)) return;
   const parsed = drill ? 15 : parseTotal(total.value);
   if (parsed === null) {
@@ -519,12 +545,15 @@ async function startFlight(drill: boolean, sameCourseSeed?: number) {
     total.focus();
     return;
   }
-  config = { total: parsed, naturalOne: !drill && natural.checked };
+  config = encounter ? BOARDING_LIFE_PRACTICE_CONFIG : { total: parsed, naturalOne: !drill && natural.checked };
   situation = assignment?.situation ?? (situationSelect.value === 'Boarding Party'
     ? 'Boarding Party' : situationSelect.value === 'Space Battle' ? 'Space Battle' : 'Asteroid Field');
   role = assignment?.seat.station ?? roleSelect.value as Role;
+  if (encounter && (roomFlight || situation !== 'Boarding Party' || role !== 'Life Support')) return;
   const supportsPilotViews = usesCockpitPilot() || canCompareSpacePilot();
-  const useThree = !drill && supportsPilotViews && pilotRenderer.value === '3d';
+  const useThree = encounter === '3d' || (!drill && supportsPilotViews && pilotRenderer.value === '3d');
+  lifePractice = encounter;
+  const onRendererFailure = encounter ? unavailableLifePractice3d : fallBackToClassic;
   if (supportsPilotViews) pilotCourseSeed = sameCourseSeed ?? Math.floor(Math.random() * 0x100000000);
   get('error').textContent = '';
   practice = drill;
@@ -533,19 +562,23 @@ async function startFlight(drill: boolean, sameCourseSeed?: number) {
     setLoading(true);
     try {
       const callbacks = {
-        readInput: input.read,
         onTimingInterruption: () => setPaused(true, true),
-        onFailure: fallBackToClassic,
+        onFailure: onRendererFailure,
       };
-      if (usesCockpitPilot()) {
+      if (encounter) {
+        const { prepareBoardingLifePractice3d } = await import('./game/three/boarding-life-practice');
+        run3d = prepareBoardingLifePractice3d({
+          ...callbacks, readFrame: () => spaceGunnerInput.readFrame(), onStep: showLifePracticeStep,
+        });
+      } else if (usesCockpitPilot()) {
         const { prepareBoardingPilot3d } = await import('./game/three/boarding-pilot');
-        pilot3d = prepareBoardingPilot3d(config, pilotCourseSeed, { ...callbacks, onStep: showBoardingPilotStep });
+        run3d = prepareBoardingPilot3d(config, pilotCourseSeed, { ...callbacks, readInput: input.read, onStep: showBoardingPilotStep });
       } else {
         const { prepareSpaceBattlePilot3d } = await import('./game/three/space-battle-pilot');
-        pilot3d = prepareSpaceBattlePilot3d(config, pilotCourseSeed, { ...callbacks, onStep: showSpacePilotStep });
+        run3d = prepareSpaceBattlePilot3d(config, pilotCourseSeed, { ...callbacks, readInput: input.read, onStep: showSpacePilotStep });
       }
     } catch {
-      fallBackToClassic();
+      onRendererFailure();
       setLoading(false);
       return;
     }
@@ -555,7 +588,7 @@ async function startFlight(drill: boolean, sameCourseSeed?: number) {
     try {
       await roomFlight.start(situation, role);
     } catch (cause) {
-      disposePilot3d();
+      dispose3d();
       launchPending = false;
       pauseOnReady = false;
       get('error').textContent = cause instanceof Error ? cause.message : 'Could not start the assigned challenge.';
@@ -566,7 +599,7 @@ async function startFlight(drill: boolean, sameCourseSeed?: number) {
   }
   if (useThree) {
     try {
-      if (!pilot3d) return;
+      if (!run3d) return;
       if (game) {
         game.destroy(true);
         game = null;
@@ -577,7 +610,7 @@ async function startFlight(drill: boolean, sameCourseSeed?: number) {
       show('play');
       launch();
     } catch {
-      fallBackToClassic();
+      onRendererFailure();
     } finally {
       setLoading(false);
     }
@@ -627,13 +660,32 @@ async function startFlight(drill: boolean, sameCourseSeed?: number) {
     }
   } else { preparePlayLayout(); show('play'); launch(); }
 }
+function unavailableLifePractice3d() {
+  resetSetup();
+  get('error').textContent = 'The 3D corridor is unavailable. You can practice the same encounter in Classic.';
+}
+function showLifePracticeStep(state: BoardingState) {
+  if (!state.finished) return;
+  inFlight = false;
+  spaceGunnerInput.enable(false);
+  dispose3d();
+  get('pause').hidden = true;
+  actionRail.hidden = true;
+  get('play').setAttribute('data-encounter-complete', 'true');
+  get('flight-status').textContent = '';
+  get('life-practice-outcome').textContent = state.ejected ? 'Boarder ejected' : state.shotBoarders
+    ? 'Boarder stopped' : state.airlocks.some(lock => lock.cooldown > 0) ? 'Airlock opened empty' : 'Boarder crossed';
+  get('life-practice-compare').textContent = lifePractice === '3d' ? 'Try in Classic' : 'Try in 3D';
+  get('life-practice-result').hidden = false;
+  get('life-practice-retry').focus();
+}
 function showBoardingPilotStep(s: BoardingPilotState) {
   const points = boardingPilotScore(s);
   get('time').textContent = `${Math.ceil(DURATION - s.elapsed)}s`;
   get('hull').textContent = `${s.hull} / 3`;
   get('score').textContent = String(points);
   get('flight-status').textContent = `${difficultyFor(config.total)} · Check ${config.total}${config.naturalOne ? ' · Natural 1: 60% strafe' : ''} · Rings ${s.cleared}/15`;
-  const in3d = pilot3d !== null;
+  const in3d = run3d !== null;
   if (in3d) {
     const warning = s.attack && s.elapsed < s.attack.launchAt ? s.attack : null;
     const feedback = s.feedback && s.feedback.until > s.elapsed ? s.feedback : null;
@@ -644,7 +696,7 @@ function showBoardingPilotStep(s: BoardingPilotState) {
   }
   if (!s.endReason) return;
   inFlight = false; input.enable(false);
-  disposePilot3d();
+  dispose3d();
   show('results'); get('outcome').textContent = boardingPilotOutcome(s);
   showPilotComparison(in3d);
   showRatedResult('boarding-pilot', points, s.endReason === 'hull');
@@ -664,10 +716,10 @@ function showSpacePilotStep(s: SpaceBattlePilotState) {
   updateFuelHud(s.fuel, s.fuelPickupFlash);
   get('score').textContent = String(spaceBattlePilotScoreFor(s));
   if (s.finished) {
-    const in3d = pilot3d !== null;
+    const in3d = run3d !== null;
     inFlight = false;
     input.enable(false);
-    disposePilot3d();
+    dispose3d();
     show('results');
     showPilotComparison(in3d);
     get('outcome').textContent = s.endReason === 'time' ? 'Battle run complete.' : s.endReason === 'fuel' ? 'Fuel depleted.' : 'Hull depleted.';
@@ -679,6 +731,7 @@ function showSpacePilotStep(s: SpaceBattlePilotState) {
 function attachSceneCallbacks(scene: FlightScene) {
 scene.onBoardingPilotStep = showBoardingPilotStep;
 scene.onBoardingStep = s => {
+  if (lifePractice) { showLifePracticeStep(s); return; }
   if (s.role === 'Bomber') action.textContent = s.cooldown <= 0 ? 'Launch mine · Ready' : 'Mine cooling';
   get('time').textContent = `${Math.ceil(DURATION-s.elapsed)}s`;
   get('hull').textContent = `${s.hull} / ${s.role === 'Life Support' ? 5 : 3}`;
