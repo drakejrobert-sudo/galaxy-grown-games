@@ -4,7 +4,7 @@ import {
   MeshLambertMaterial, PerspectiveCamera, Points, PointsMaterial, TorusGeometry,
 } from 'three';
 import {
-  BOARDING_PILOT_FORWARD_SPEED, boardingPilotAttackPosition, boardingPilotRandom, HEIGHT, PILOT_RADIUS, WIDTH,
+  BOARDING_PILOT_FORWARD_SPEED, boardingPilotAttackPosition, pilotCourseRandom, HEIGHT, PILOT_RADIUS, WIDTH,
   type BoardingPilotState,
 } from '../rules';
 import { createPilotCockpit } from './pilot-cockpit';
@@ -82,7 +82,7 @@ export function createPilotScene(viewport: SpaceViewport, initial: BoardingPilot
     scene.add(group);
   }
 
-  const visuals = boardingPilotRandom(174);
+  const visuals = pilotCourseRandom(174);
   const field = new Map<Debris, { group: Group; body: Group; outline: Mesh; spin: number; roll: number }>();
   for (const piece of initial.debris) {
     const group = new Group();

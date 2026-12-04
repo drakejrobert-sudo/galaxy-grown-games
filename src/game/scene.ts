@@ -7,7 +7,7 @@ import {
   createSpaceGunner, stepSpaceGunner, SPACE_GUNNER_DEFENSE_LINE, type SpaceGunnerInput, type SpaceGunnerState, type SpaceGunnerAttacker,
   gunnerTargetAt, gunnerFireEvery, GUNNER_SHOT_FEEDBACK_SECONDS, type GunnerShotFeedback,
   createBomber, createFlight, createGunner, createLifeSupport, createSpaceBattleBomber, createSpaceBattlePilot, stepBomber,
-  stepFlight, stepGunner, stepLifeSupport, stepSpaceBattleBomber, stepSpaceBattlePilot, WIDTH, HEIGHT,
+  stepFlight, stepGunner, stepLifeSupport, stepSpaceBattleBomber, advanceSpaceBattlePilotFrame, WIDTH, HEIGHT,
   spaceBomberLanding, mineDropPosition, automaticShipX, bomberBlastRadius, spaceBomberBlastRadius, BOMBER_MINE_COOLDOWN, BOMBER_MINE_LIFETIME, GUNNER_DEFENSE_LINE, type Asteroid, type FlightConfig, type FlightState,
   type BomberInput, type BomberState, type GunnerInput, type GunnerState, type Role, type Situation,
   LIFE_SUPPORT_BAY, LIFE_SUPPORT_ROUTES, LIFE_SUPPORT_SWITCH_Y, type LifeSupportInput, type LifeSupportPacket, type LifeSupportRoute,
@@ -32,6 +32,7 @@ export class FlightScene extends Phaser.Scene {
   bomber = createBomber();
   lifeSupport = createLifeSupport();
   spacePilot = createSpaceBattlePilot();
+  private spacePilotRandom?: () => number;
   spaceBomber = createSpaceBattleBomber();
   spaceLife = createSpaceLifeSupport();
   private artPool: Phaser.GameObjects.Image[] = [];
@@ -187,6 +188,7 @@ export class FlightScene extends Phaser.Scene {
     this.bomber = createBomber(practice);
     this.lifeSupport = createLifeSupport();
     this.spacePilot = createSpaceBattlePilot();
+    this.spacePilotRandom = pilotRandom;
     this.spaceBomber = createSpaceBattleBomber();
     this.spaceLife = createSpaceLifeSupport();
     this.timingPrimed = false;
@@ -234,8 +236,16 @@ export class FlightScene extends Phaser.Scene {
       this.onBoardingStep(this.boarding); return;
     }
     const space = this.situation === 'Space Battle';
+    if (space && this.role === 'Pilot') {
+      const s = this.spacePilot;
+      if (s.finished) { this.activeFlight = false; return; }
+      advanceSpaceBattlePilotFrame(s, this.config, this.readInput, milliseconds, this.spacePilotRandom);
+      if (s.finished) this.activeFlight = false;
+      this.onSpacePilotStep(s);
+      return;
+    }
     const state = space
-      ? this.role === 'Pilot' ? this.spacePilot : this.role === 'Gunner' ? this.spaceGunner
+      ? this.role === 'Gunner' ? this.spaceGunner
         : this.role === 'Bomber' ? this.spaceBomber : this.spaceLife
       : this.role === 'Pilot' ? this.flight : this.role === 'Gunner' ? this.gunner
         : this.role === 'Bomber' ? this.bomber : this.lifeSupport;
@@ -252,8 +262,7 @@ export class FlightScene extends Phaser.Scene {
       if (space) {
         if (this.role === 'Life Support') stepSpaceLifeSupport(this.spaceLife, this.config, input as SpaceLifeInput, seconds);
         else if (this.role === 'Gunner') stepSpaceGunner(this.spaceGunner, this.config, input as SpaceGunnerInput, seconds);
-        else if (this.role === 'Bomber') stepSpaceBattleBomber(this.spaceBomber, this.config, input as SpaceBattleBomberInput, seconds);
-        else stepSpaceBattlePilot(this.spacePilot, this.config, this.readInput(this.spacePilot.x, this.spacePilot.y), seconds);
+        else stepSpaceBattleBomber(this.spaceBomber, this.config, input as SpaceBattleBomberInput, seconds);
       } else if (this.role === 'Pilot') stepFlight(this.flight, this.config, this.readInput(this.flight.x, this.flight.y), seconds);
       else if (this.role === 'Gunner') stepGunner(this.gunner, this.config, input as GunnerInput, seconds);
       else if (this.role === 'Bomber') stepBomber(this.bomber, this.config, input as BomberInput, seconds);
@@ -263,8 +272,7 @@ export class FlightScene extends Phaser.Scene {
     if (space) {
       if (this.role === 'Life Support') this.onSpaceLifeStep(this.spaceLife);
       else if (this.role === 'Gunner') this.onSpaceGunnerStep(this.spaceGunner);
-      else if (this.role === 'Bomber') this.onSpaceBomberStep(this.spaceBomber);
-      else this.onSpacePilotStep(this.spacePilot);
+      else this.onSpaceBomberStep(this.spaceBomber);
     } else if (this.role === 'Pilot') this.onFlightStep(this.flight);
     else if (this.role === 'Gunner') this.onGunnerStep(this.gunner);
     else if (this.role === 'Bomber') this.onBomberStep(this.bomber);
