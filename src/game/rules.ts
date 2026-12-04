@@ -893,6 +893,14 @@ export function stepSpaceBattlePilot(
   else if (s.elapsed >= DURATION) { s.finished = true; s.endReason = 'time'; }
 }
 
+export function advanceSpaceBattlePilotFrame(state: SpaceBattlePilotState, config: FlightConfig,
+  readInput: (x: number, y: number) => { x: number; y: number }, milliseconds: number,
+  random: () => number = Math.random) {
+  for (let offset = 0; offset < milliseconds && !state.finished; offset += 50) {
+    stepSpaceBattlePilot(state, config, readInput(state.x, state.y), Math.min(50, milliseconds - offset) / 1000, random);
+  }
+}
+
 export function spaceBattlePilotScoreFor(s: SpaceBattlePilotState): number {
   return Math.round(s.elapsed * 10) + s.hull * 100 + s.fuelCollected * 50;
 }
@@ -1738,6 +1746,39 @@ export function createBoarding(role: BoardingState['role']): BoardingState {
     disabled: false, hits: 0, breaches: 0, shotBoarders: 0, ejected: 0, beamTime: 0, beamX: 240, beamY: role === 'Gunner' ? 260 : 300,
     finished: false, endReason: null };
 }
+export const BOARDING_LIFE_PRACTICE_CONFIG: FlightConfig = { total: 15, naturalOne: false };
+const BOARDING_LIFE_PRACTICE_DEPTH = 1;
+export const BOARDING_LIFE_PRACTICE_DURATION = BOARDING_COVER_WARNING +
+  BOARDING_TUNING.Easy.attackTime * BOARDING_DEPTHS[BOARDING_LIFE_PRACTICE_DEPTH].attackScale +
+  BOARDING_RELOCATION_TIME + BOARDING_EJECTION_TIME + BOARDING_VENT_WARNING;
+
+export function createBoardingLifePractice(): BoardingState {
+  const state = createBoarding('Life Support');
+  const slot = 0;
+  state.boarders.push({
+    id: state.nextId++, slot, depth: BOARDING_LIFE_PRACTICE_DEPTH,
+    ...boardingCover(slot, BOARDING_LIFE_PRACTICE_DEPTH), phase: 'warning', remaining: BOARDING_COVER_WARNING,
+  });
+  state.spawnIn = DURATION;
+  return state;
+}
+
+export function advanceBoardingLifePractice(
+  state: BoardingState, frame: { first: BoardingInput; continued: BoardingInput }, milliseconds: number,
+) {
+  if (!Number.isFinite(milliseconds) || milliseconds <= 0 || state.finished) return;
+  const time = Math.min(milliseconds, (BOARDING_LIFE_PRACTICE_DURATION - state.elapsed) * 1000);
+  for (let offset = 0; offset < time && !state.finished; offset += 50) {
+    stepBoarding(state, BOARDING_LIFE_PRACTICE_CONFIG, offset === 0 ? frame.first : frame.continued,
+      Math.min(50, time - offset) / 1000);
+  }
+  if (state.elapsed >= BOARDING_LIFE_PRACTICE_DURATION - 1e-8) {
+    state.elapsed = BOARDING_LIFE_PRACTICE_DURATION;
+    state.finished = true;
+    state.endReason = 'time';
+  }
+}
+
 export function boardingScoreMode(role: BoardingState['role']): ScoreMode {
   return role === 'Life Support' ? 'boarding-life-support' : role === 'Gunner' ? 'boarding-gunner' : 'boarding-bomber';
 }
@@ -2383,7 +2424,7 @@ function addCockpitField(rings: CockpitRing[], debris: CockpitDebris[], band: Di
 }
 
 // A fresh seed for normal starts, or a retained seed to compare both views of one course.
-export function boardingPilotRandom(seed: number) {
+export function pilotCourseRandom(seed: number) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

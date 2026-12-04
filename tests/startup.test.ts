@@ -123,6 +123,8 @@ test('deferred first launch recovers from load failure, starts once, and retry r
     element('situation').listeners.get('change')();
     assert.equal(element('total-help').textContent,
       'Roll the check your GM requests, add your modifiers, and enter the total here. Negative totals are allowed.');
+    assert.equal(element('pilot-renderer-field').hidden, role !== 'Pilot');
+    if (role === 'Pilot') assert.equal(element('pilot-renderer').value, 'classic');
     element('situation').value = 'Asteroid Field';
     element('situation').listeners.get('change')();
     assert.equal(element('total-help').textContent, help);
@@ -424,7 +426,12 @@ test('deferred first launch recovers from load failure, starts once, and retry r
   assert.match(element('summary').value, /Electrical repairs: 1/);
   for (const role of ['Pilot','Gunner','Bomber','Life Support']) {
     element('again').listeners.get('click')(); element('situation').value='Boarding Party'; element('role').value=role;
-    element('situation').listeners.get('change')(); await submit();
+    element('situation').listeners.get('change')();
+    if (role === 'Pilot') {
+      assert.equal(element('pilot-renderer').value, '3d');
+      element('pilot-renderer').value = 'classic';
+    }
+    await submit();
     assert.equal(readyScene.situation,'Boarding Party');
     if (role === 'Pilot') {
       assert.equal(inputEnabled, true);

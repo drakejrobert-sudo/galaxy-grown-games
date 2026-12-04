@@ -199,7 +199,7 @@
   #play .action { position: static; width: 140px; min-height: 56px; border-radius: 14px; }
 }
 
-#practice-launcher { width: 100%; margin-top: 8px; }
+#practice-launcher, #life-practice-start { width: 100%; margin-top: 8px; }
 #practice-exit { padding-inline: 10px; }
 #play[data-practice="true"] .flight-stage { grid-row: 4; }
 #practice-result {
@@ -227,3 +227,13 @@
     padding-inline: 10px;
   }
 }
+
+#play[data-encounter-complete="true"] .flight-stage { display: none; }
+#life-practice-result {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  align-self: start;
+  text-align: center;
+  padding: 16px 0;
+}
+#life-practice-result h3 { margin: 0 0 12px; color: var(--mint); }
