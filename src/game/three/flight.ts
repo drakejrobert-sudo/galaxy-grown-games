@@ -10,7 +10,7 @@ export interface FlightCallbacks<State> {
 
 export function prepareThreeFlight<State>(
   state: State,
-  callbacks: Omit<FlightCallbacks<State>, 'readInput'>,
+  callbacks: FlightCallbacks<State>,
   createView: (viewport: SpaceViewport, state: State) => { paint(state: State, milliseconds: number): void },
   advance: (milliseconds: number) => void,
   ended: () => boolean,
