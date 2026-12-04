@@ -893,6 +893,14 @@ export function stepSpaceBattlePilot(
   else if (s.elapsed >= DURATION) { s.finished = true; s.endReason = 'time'; }
 }
 
+export function advanceSpaceBattlePilotFrame(state: SpaceBattlePilotState, config: FlightConfig,
+  readInput: (x: number, y: number) => { x: number; y: number }, milliseconds: number,
+  random: () => number = Math.random) {
+  for (let offset = 0; offset < milliseconds && !state.finished; offset += 50) {
+    stepSpaceBattlePilot(state, config, readInput(state.x, state.y), Math.min(50, milliseconds - offset) / 1000, random);
+  }
+}
+
 export function spaceBattlePilotScoreFor(s: SpaceBattlePilotState): number {
   return Math.round(s.elapsed * 10) + s.hull * 100 + s.fuelCollected * 50;
 }
@@ -2383,7 +2391,7 @@ function addCockpitField(rings: CockpitRing[], debris: CockpitDebris[], band: Di
 }
 
 // A fresh seed for normal starts, or a retained seed to compare both views of one course.
-export function boardingPilotRandom(seed: number) {
+export function pilotCourseRandom(seed: number) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;
