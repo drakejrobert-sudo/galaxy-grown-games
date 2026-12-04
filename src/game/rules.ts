@@ -68,6 +68,12 @@ export interface Asteroid {
   x: number; y: number; radius: number; speed: number; vx?: number;
   rotation?: number; spin?: number; side?: 'left' | 'right';
 }
+export function asteroidPilotSideWarning(asteroid: Asteroid) {
+  const { side, x, y, radius } = asteroid;
+  if (!side || (side === 'left' ? x + radius >= 0 : x - radius <= WIDTH)) return;
+  return { side, x: side === 'left' ? 13 : WIDTH - 13, y: Math.max(18, Math.min(HEIGHT - 18, y)) };
+}
+
 export interface FlightState {
   x: number; y: number; elapsed: number; hull: number; hits: number;
   invulnerable: number; spawnIn: number; asteroids: Asteroid[]; finished: boolean;
@@ -118,6 +124,15 @@ export function stepFlight(s: FlightState, config: FlightConfig, input: { x: num
   ));
   s.finished = s.hull <= 0 || s.elapsed >= DURATION;
 }
+export function advanceAsteroidPilotFrame(
+  state: FlightState, config: FlightConfig, readInput: (x: number, y: number) => { x: number; y: number },
+  milliseconds: number, random: () => number,
+) {
+  for (let remaining = milliseconds; remaining > 0 && !state.finished; remaining -= 50) {
+    stepFlight(state, config, readInput(state.x, state.y), Math.min(50, remaining) / 1000, random);
+  }
+}
+
 export function scoreFor(s: FlightState): number {
   return Math.round(s.elapsed * 10) + s.hull * 100;
 }
@@ -2383,7 +2398,7 @@ function addCockpitField(rings: CockpitRing[], debris: CockpitDebris[], band: Di
 }
 
 // A fresh seed for normal starts, or a retained seed to compare both views of one course.
-export function boardingPilotRandom(seed: number) {
+export function pilotCourseRandom(seed: number) {
   let state = seed >>> 0;
   return () => {
     state = (state + 0x6d2b79f5) >>> 0;

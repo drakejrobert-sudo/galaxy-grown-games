@@ -27,6 +27,17 @@ function harness(mode: (typeof modes)[number] = modes[0], config = { total: 10, 
   for (const [, , , , step] of modes) instrumented[step] = (state: any, config: any, input: any, dt: number) => {
     calls.push(dt); (rules[step] as Function)(state, config, input, dt, rng.next);
   };
+  instrumented.advanceAsteroidPilotFrame = (
+    state: rules.FlightState, config: rules.FlightConfig, readInput: (x: number, y: number) => { x: number; y: number },
+    milliseconds: number,
+  ) => {
+    let remaining = milliseconds;
+    rules.advanceAsteroidPilotFrame(state, config, (x, y) => {
+      calls.push(Math.min(50, remaining) / 1000);
+      remaining -= 50;
+      return readInput(x, y);
+    }, milliseconds, rng.next);
+  };
   const js = ts.transpileModule(readFileSync(new URL('../src/game/scene.ts', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText;

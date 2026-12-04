@@ -7,7 +7,7 @@ import {
   createSpaceGunner, stepSpaceGunner, SPACE_GUNNER_DEFENSE_LINE, type SpaceGunnerInput, type SpaceGunnerState, type SpaceGunnerAttacker,
   gunnerTargetAt, gunnerFireEvery, GUNNER_SHOT_FEEDBACK_SECONDS, type GunnerShotFeedback,
   createBomber, createFlight, createGunner, createLifeSupport, createSpaceBattleBomber, createSpaceBattlePilot, stepBomber,
-  stepFlight, stepGunner, stepLifeSupport, stepSpaceBattleBomber, stepSpaceBattlePilot, WIDTH, HEIGHT,
+  advanceAsteroidPilotFrame, asteroidPilotSideWarning, stepGunner, stepLifeSupport, stepSpaceBattleBomber, stepSpaceBattlePilot, WIDTH, HEIGHT,
   spaceBomberLanding, mineDropPosition, automaticShipX, bomberBlastRadius, spaceBomberBlastRadius, BOMBER_MINE_COOLDOWN, BOMBER_MINE_LIFETIME, GUNNER_DEFENSE_LINE, type Asteroid, type FlightConfig, type FlightState,
   type BomberInput, type BomberState, type GunnerInput, type GunnerState, type Role, type Situation,
   LIFE_SUPPORT_BAY, LIFE_SUPPORT_ROUTES, LIFE_SUPPORT_SWITCH_Y, type LifeSupportInput, type LifeSupportPacket, type LifeSupportRoute,
@@ -27,6 +27,7 @@ export class FlightScene extends Phaser.Scene {
   readBoardingFrame: () => InputFrame<BoardingInput> = () => ({ first: {x:0,y:0,firing:false}, continued: {x:0,y:0,firing:false} });
   onBoardingStep: (state: BoardingState) => void = () => {};
   flight = createFlight();
+  private asteroidPilotRandom = Math.random;
   gunner = createGunner();
   spaceGunner = createSpaceGunner();
   bomber = createBomber();
@@ -182,6 +183,7 @@ export class FlightScene extends Phaser.Scene {
     if (situation === 'Boarding Party' && role === 'Pilot') this.boardingPilot = createBoardingPilot(config, pilotRandom);
     else if (situation === 'Boarding Party' && role !== 'Pilot') this.boarding = createBoarding(role);
     this.flight = createFlight();
+    this.asteroidPilotRandom = pilotRandom ?? Math.random;
     this.gunner = createGunner();
     this.spaceGunner = createSpaceGunner();
     this.bomber = createBomber(practice);
@@ -233,6 +235,14 @@ export class FlightScene extends Phaser.Scene {
       }
       this.onBoardingStep(this.boarding); return;
     }
+    if (this.situation === 'Asteroid Field' && this.role === 'Pilot') {
+      const state = this.flight;
+      if (state.finished) { this.activeFlight = false; return; }
+      advanceAsteroidPilotFrame(state, this.config, this.readInput, milliseconds, this.asteroidPilotRandom);
+      if (state.finished) this.activeFlight = false;
+      this.onFlightStep(state);
+      return;
+    }
     const space = this.situation === 'Space Battle';
     const state = space
       ? this.role === 'Pilot' ? this.spacePilot : this.role === 'Gunner' ? this.spaceGunner
@@ -254,8 +264,7 @@ export class FlightScene extends Phaser.Scene {
         else if (this.role === 'Gunner') stepSpaceGunner(this.spaceGunner, this.config, input as SpaceGunnerInput, seconds);
         else if (this.role === 'Bomber') stepSpaceBattleBomber(this.spaceBomber, this.config, input as SpaceBattleBomberInput, seconds);
         else stepSpaceBattlePilot(this.spacePilot, this.config, this.readInput(this.spacePilot.x, this.spacePilot.y), seconds);
-      } else if (this.role === 'Pilot') stepFlight(this.flight, this.config, this.readInput(this.flight.x, this.flight.y), seconds);
-      else if (this.role === 'Gunner') stepGunner(this.gunner, this.config, input as GunnerInput, seconds);
+      } else if (this.role === 'Gunner') stepGunner(this.gunner, this.config, input as GunnerInput, seconds);
       else if (this.role === 'Bomber') stepBomber(this.bomber, this.config, input as BomberInput, seconds);
       else stepLifeSupport(this.lifeSupport, this.config, route!, seconds);
       if (state.finished) { this.activeFlight = false; break; }
@@ -265,8 +274,7 @@ export class FlightScene extends Phaser.Scene {
       else if (this.role === 'Gunner') this.onSpaceGunnerStep(this.spaceGunner);
       else if (this.role === 'Bomber') this.onSpaceBomberStep(this.spaceBomber);
       else this.onSpacePilotStep(this.spacePilot);
-    } else if (this.role === 'Pilot') this.onFlightStep(this.flight);
-    else if (this.role === 'Gunner') this.onGunnerStep(this.gunner);
+    } else if (this.role === 'Gunner') this.onGunnerStep(this.gunner);
     else if (this.role === 'Bomber') this.onBomberStep(this.bomber);
     else this.onLifeSupportStep(this.lifeSupport);
   }
@@ -1029,17 +1037,15 @@ export class FlightScene extends Phaser.Scene {
   private paintPilotMode(g: Phaser.GameObjects.Graphics) {
     const s = this.flight;
     for (const asteroid of s.asteroids) {
-      const waitingAtLeft = asteroid.side === 'left' && asteroid.x + asteroid.radius < 0;
-      const waitingAtRight = asteroid.side === 'right' && asteroid.x - asteroid.radius > WIDTH;
-      if (waitingAtLeft || waitingAtRight) {
-        const warningX = waitingAtLeft ? 13 : WIDTH - 13;
-        const direction = waitingAtLeft ? 1 : -1;
-        const warningY = Math.max(18, Math.min(HEIGHT - 18, asteroid.y));
+      const warning = asteroidPilotSideWarning(asteroid);
+      if (warning) {
+        const { x: warningX, y: warningY, side } = warning;
+        const direction = side === 'left' ? 1 : -1;
         const pulse = 0.75 + Math.sin(this.decorativeTime(s.elapsed) * 16) * 0.15;
         g.fillStyle(0x101528, .95);
-        g.fillRoundedRect(waitingAtLeft ? 6 : WIDTH - 31, warningY - 19, 25, 38, 4);
+        g.fillRoundedRect(side === 'left' ? 6 : WIDTH - 31, warningY - 19, 25, 38, 4);
         g.lineStyle(1, 0xffc66d, .65);
-        g.strokeRoundedRect(waitingAtLeft ? 6 : WIDTH - 31, warningY - 19, 25, 38, 4);
+        g.strokeRoundedRect(side === 'left' ? 6 : WIDTH - 31, warningY - 19, 25, 38, 4);
         for (const offset of [0, 7]) {
           const x = warningX + direction * offset, tip = x + direction * 7;
           g.lineStyle(3, 0xffcf82, pulse);

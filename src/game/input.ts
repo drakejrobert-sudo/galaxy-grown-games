@@ -9,7 +9,7 @@ function playfieldPoint(surface: HTMLElement, event: PointerEvent) {
   return { x: (event.clientX - box.left) * WIDTH / box.width, y: (event.clientY - box.top) * HEIGHT / box.height };
 }
 
-export function createInput(surface: HTMLElement) {
+export function createInput(surface: HTMLElement, project?: (point: { x: number; y: number }) => { x: number; y: number }) {
   const keys = new Set<string>();
   let touch: { x: number; y: number } | null = null;
   let pointer: number | null = null;
@@ -21,8 +21,8 @@ export function createInput(surface: HTMLElement) {
   const up = (e: KeyboardEvent) => keys.delete(e.code);
   const clear = () => { keys.clear(); touch = null; dragOrigin = null; pointer = null; };
   const setTouch = (e: PointerEvent) => {
-    const box = surface.querySelector('canvas')?.getBoundingClientRect();
-    if (box) touch = { x: (e.clientX - box.left) / box.width * 480, y: (e.clientY - box.top) / box.height * 560 };
+    const point = playfieldPoint(surface, e);
+    touch = point ? (project?.(point) ?? point) : null;
   };
   surface.addEventListener('pointerdown', e => {
     if (!enabled || pointer !== null || (relativeDrag && e.pointerType === 'mouse' && e.button !== 0)) return;

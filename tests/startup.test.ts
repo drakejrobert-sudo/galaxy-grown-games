@@ -424,7 +424,13 @@ test('deferred first launch recovers from load failure, starts once, and retry r
   assert.match(element('summary').value, /Electrical repairs: 1/);
   for (const role of ['Pilot','Gunner','Bomber','Life Support']) {
     element('again').listeners.get('click')(); element('situation').value='Boarding Party'; element('role').value=role;
-    element('situation').listeners.get('change')(); await submit();
+    element('situation').listeners.get('change')();
+    if (role === 'Pilot') {
+      assert.equal(element('pilot-renderer').value, '3d');
+      element('pilot-renderer').value = 'classic';
+      element('pilot-renderer').listeners.get('change')();
+    }
+    await submit();
     assert.equal(readyScene.situation,'Boarding Party');
     if (role === 'Pilot') {
       assert.equal(inputEnabled, true);
