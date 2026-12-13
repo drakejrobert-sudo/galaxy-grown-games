@@ -1,4 +1,4 @@
-import { guppy, level, pellet, shop, star, tank, type Item } from './definitions.ts';
+import { farewell, guppy, invasion, level, pellet, shop, star, tank, type Item } from './definitions.ts';
 
 export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
@@ -6,10 +6,19 @@ export type Fish = Point & {
   id: number; vx: number; vy: number; target: Point; wander: number;
   hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
+type Snapper = Point & {
+  hp: number; target: number; biteAt: number; retreatAt: number; fireAt: number;
+  held?: Point & { radius: number }; hitAt: number;
+};
 export type Aquarium = {
   seed: number; serial: number; time: number; credits: number; raised: number;
   meals: number; collected: number; enhanced: boolean; parts: number;
   status: 'running' | 'paused' | 'won' | 'lost';
+  nextWarning: number; arrival?: number; enemy?: Snapper;
+  shot?: Point & { until: number };
+  bursts: (Point & { until: number; kind: 'eaten' | 'victory' })[];
+  farewells: { fish: Fish; until: number }[];
+  ending: boolean;
   fish: Fish[]; food: Drop[]; stars: Drop[];
   effects: (Point & { text: string; until: number })[];
 };
@@ -30,8 +39,9 @@ function addFish(s: Aquarium) {
   s.fish.push({ id: ++s.serial, x, y, vx: turn * 40, vy: 0, target: { x, y },
     wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: guppy.hungry, growth: 0, next: interval(s) });
 }
-export function createAquarium(seed: number): Aquarium {
+export function createAquarium(seed: number, peaceful = false): Aquarium {
   const s: Aquarium = { seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
+    nextWarning: peaceful ? Infinity : invasion.calm, bursts: [], farewells: [], ending: false,
     time: 0, parts: 0, enhanced: false, status: 'running', fish: [], food: [], stars: [], effects: [] };
   for (let i = 0; i < level.fish; i++) {
     addFish(s);
@@ -47,7 +57,7 @@ export function offer(s: Aquarium, item: typeof shop[number]) {
   const part = level.parts[s.parts];
   const name = item.id === 'part' ? part?.name ?? 'Complete' : item.name;
   const price = item.id === 'part' ? part?.price ?? 0 : item.price;
-  const reason = item.id === 'fish' && s.fish.length >= guppy.max ? 'Tank full'
+  const reason = s.enemy ? 'Defending reef' : item.id === 'fish' && s.fish.length >= guppy.max ? 'Tank full'
     : item.id === 'food' && s.enhanced ? 'Installed'
     : item.id === 'part' && (!part || part.adults > s.raised) ? 'Locked'
     : price > s.credits ? 'Need credits' : '';
@@ -56,7 +66,7 @@ export function offer(s: Aquarium, item: typeof shop[number]) {
 export function buy(s: Aquarium, id: Item) {
   const item = shop.find(i => i.id === id)!;
   const { reason, price, name } = offer(s, item);
-  if (reason || s.status !== 'running') return reason;
+  if (reason || s.ending || s.status !== 'running') return reason;
   s.credits -= price;
   if (id === 'fish') addFish(s);
   if (id === 'food') s.enhanced = true;
@@ -74,7 +84,7 @@ function nearest<T extends Point>(items: T[], p: Point, range: number) {
   return match;
 }
 export function interact(s: Aquarium, p: Point, radius: number) {
-  if (s.status !== 'running') return '';
+  if (s.status !== 'running' || s.ending || s.enemy) return '';
   const coin = nearest(s.stars, p, radius);
   if (coin) {
     s.stars.splice(s.stars.indexOf(coin), 1);
@@ -102,17 +112,24 @@ function outcome(s: Aquarium) {
   const best = Math.max(0, ...s.fish.map(f => f.growth));
   const meals = s.food.reduce((n, drop) => n + drop.value, 0)
     + Math.floor(balance / pellet.price) * (s.enhanced ? pellet.enhanced : pellet.nutrition);
-  if (balance < 0 || best + meals < guppy.growth[1]) s.status = 'lost';
+  if (balance < 0 || best + meals < guppy.growth[1]) {
+    // A final bite can leave living babies without an affordable route to adulthood.
+    // Stop all input and warning timers while the loss animation finishes.
+    s.enemy = undefined;
+    s.arrival = undefined;
+    if (s.farewells.length || s.bursts.length) s.ending = true;
+    else s.status = 'lost';
+  }
 }
 
 function swim(s: Aquarium, f: Fish) {
-  f.hunger += step;
+  if (!s.enemy) f.hunger += step;
   f.wander -= step;
   if (f.wander <= 0 || distance(f, f.target) < 35) {
     f.target = { x: 80 + random(s) * 640, y: 90 + random(s) * 380 };
     f.wander = 2 + random(s) * 4;
   }
-  const food = ready(f) ? nearest(s.food, f, Infinity) : undefined;
+  const food = !s.enemy && ready(f) ? nearest(s.food, f, Infinity) : undefined;
   const goal = food ?? f.target;
   const scale = (food ? guppy.chase : guppy.speed) / Math.max(20, distance(f, goal));
   let dx = (goal.x - f.x) * scale;
@@ -138,6 +155,7 @@ function swim(s: Aquarium, f: Fish) {
   }
   f.x = clamp(f.x + f.vx * step, tank.margin, tank.width - tank.margin);
   f.y = clamp(f.y + f.vy * step, tank.margin, tank.floor);
+  if (s.enemy) return;
   if (food && distance(f, food) <= 22 + stage(f) * 5) {
     s.meals++;
     s.food.splice(s.food.indexOf(food), 1);
@@ -149,7 +167,7 @@ function swim(s: Aquarium, f: Fish) {
     effect(s, f, after === before ? '♥' : after === 2 ? 'Adult!' : 'Juvenile!');
   }
   if (f.hunger >= guppy.starvation) {
-    effect(s, f, 'Farewell');
+    s.farewells.push({ fish: f, until: s.time + farewell });
   } else if (stage(f) === 2 && (f.next -= step) <= 0 && s.stars.length < star.max) {
     s.stars.push({ id: ++s.serial, x: f.x, y: f.y, life: star.lifetime, value: guppy.income });
     f.next = interval(s);
@@ -161,9 +179,87 @@ function fall(items: Drop[], speed: number) {
     d.life -= step;
   }
 }
+function withdraw(s: Aquarium) {
+  s.enemy = undefined;
+  s.arrival = undefined;
+  s.nextWarning = s.time + invasion.calm;
+}
+
+function warn(s: Aquarium) {
+  if (s.arrival === undefined) {
+    if (s.time + 1e-9 >= s.nextWarning && s.fish.some(f => stage(f) === 2))
+      s.arrival = s.time + invasion.warning;
+    return;
+  }
+  if (!s.fish.length) return withdraw(s);
+  if (s.time + 1e-9 < s.arrival) return;
+  const target = s.fish[0];
+  s.arrival = undefined;
+  s.enemy = {
+    x: target.x < tank.width / 2 ? tank.width - tank.margin : tank.margin, y: tank.height / 2,
+    target: target.id, hp: invasion.health, biteAt: s.time + invasion.firstBite,
+    retreatAt: s.time + invasion.duration, fireAt: s.time, hitAt: -Infinity,
+  };
+}
+
+// A press fires immediately. Subsequent shots share the same simulation clock.
+export function defend(s: Aquarium, aim?: Point, radius = 0) {
+  const e = s.enemy;
+  if (!e) return;
+  if (!aim || s.status !== 'running') { e.held = undefined; return; }
+  e.held = { x: aim.x, y: aim.y, radius };
+  if (s.time + 1e-9 < e.fireAt) return;
+  e.fireAt = s.time + invasion.cooldown;
+  s.shot = { x: aim.x, y: aim.y, until: s.time + 0.13 };
+  if (distance(e, aim) > Math.max(invasion.radius, radius)) return;
+  e.hitAt = s.time;
+  if (--e.hp === 0) {
+    s.bursts.push({ x: e.x, y: e.y, until: s.time + 0.8, kind: 'victory' });
+    withdraw(s);
+  }
+}
+
+function pursue(s: Aquarium, e: Snapper) {
+  if (e.held) defend(s, e.held, e.held.radius);
+  if (!s.enemy) return;
+  if (!s.fish.length || s.time + 1e-9 >= e.retreatAt) return withdraw(s);
+  const prey = s.fish.find(f => f.id === e.target);
+  if (!prey) {
+    e.target = s.fish[0].id;
+    e.biteAt = s.time + invasion.bite;
+    return;
+  }
+  const remaining = e.biteAt - s.time;
+  const d = distance(e, prey);
+  // Shadow the prey, then close the last gap as the jaws open.
+  const gap = 44 + 85 * clamp(remaining, 0, 1);
+  const travel = clamp(d - gap, -invasion.speed * step, invasion.speed * step) / Math.max(1, d);
+  e.x = clamp(e.x + (prey.x - e.x) * travel, tank.margin, tank.width - tank.margin);
+  e.y = clamp(e.y + (prey.y - e.y) * travel, tank.margin, tank.floor);
+  if (remaining > 1e-9 || distance(e, prey) > invasion.reach) return;
+  s.bursts.push({ x: prey.x, y: prey.y, until: s.time + 0.8, kind: 'eaten' });
+  s.fish.splice(s.fish.indexOf(prey), 1);
+  if (!s.fish.length) return withdraw(s);
+  e.target = s.fish[0].id;
+  e.biteAt = s.time + invasion.bite;
+}
+
 export function tick(s: Aquarium) {
   if (s.status !== 'running') return;
   s.time += step;
+  s.bursts = s.bursts.filter(b => b.until > s.time);
+  s.farewells = s.farewells.filter(f => f.until > s.time);
+  s.effects = s.effects.filter(e => e.until > s.time);
+  if (s.ending) {
+    if (!s.bursts.length && !s.farewells.length) s.status = 'lost';
+    return;
+  }
+  if (s.enemy) {
+    for (const f of s.fish) swim(s, f);
+    pursue(s, s.enemy);
+    outcome(s);
+    return;
+  }
   fall(s.food, pellet.speed);
   fall(s.stars, star.speed);
   // Stable birth order resolves simultaneous claims. Eating wins a tie with starvation.
@@ -171,8 +267,8 @@ export function tick(s: Aquarium) {
   s.fish = s.fish.filter(f => f.hunger < guppy.starvation);
   s.food = s.food.filter(d => d.life > 0);
   s.stars = s.stars.filter(d => d.life > 0);
-  s.effects = s.effects.filter(e => e.until > s.time);
   outcome(s);
+  if (!s.ending && s.status === 'running') warn(s);
 }
 
 export function clock(s: Aquarium) {

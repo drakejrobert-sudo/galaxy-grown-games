@@ -70,12 +70,84 @@ async function windowSeat() {
   return loop;
 }
 
+// "Riptide" — original eight-bar 144 BPM chase. A syncopated low pulse,
+// octave jumps and an answering triplet figure build toward the turnaround.
+async function riptide() {
+  const pulse = 60 / 144, rate = 24000;
+  const roots = [38, 38, 34, 36, 38, 41, 34, 33];
+  const length = Math.round(pulse * 4 * roots.length * rate);
+  const ctx = new OfflineAudioContext(1, length * 2, rate);
+  const out = ctx.destination;
+  for (let bar = 0; bar < roots.length * 2; bar++) {
+    const index = bar % roots.length, root = roots[index];
+    const at = (offset: number) => (bar * 4 + offset) * pulse;
+    for (const offset of [0, 1.5, 2, 3.5]) voice(ctx, out, at(offset), 0.22, 165, 40, 0.22, 0.004);
+    for (const offset of [1, 3]) {
+      voice(ctx, out, at(offset), 0.15, 335, 105, 0.13, 0.003);
+      voice(ctx, out, at(offset), 0.08, 1380, 280, 0.055, 0.003);
+    }
+    for (const [i, interval] of [0, 12, 7, 0, 12, 7, 19, 12].entries()) {
+      const pitch = hz(root + interval);
+      voice(ctx, out, at(i / 2), 0.38, pitch, pitch, 0.15);
+      voice(ctx, out, at(i / 2), 0.19, pitch * 2.01, pitch * 2, 0.045);
+    }
+    const phrase = index === 7 ? [76, 77, 76, 73, 69, 73]
+      : index % 2 ? [81, 77, 76, 74] : [74, 76, 77, 81];
+    phrase.forEach((n, i) => {
+      const t = at(i < 3 ? i * 0.75 : 2.5 + (i - 3) / 3);
+      voice(ctx, out, t, 0.55, hz(n - 0.15), hz(n), 0.075);
+      voice(ctx, out, t + pulse * 0.375, 0.32, hz(n - 12), hz(n - 12), 0.04);
+    });
+  }
+  const buffer = await ctx.startRendering();
+  const loop = ctx.createBuffer(1, length, rate);
+  loop.copyToChannel(buffer.getChannelData(0).subarray(length), 0);
+  return loop;
+}
+
 const tracks = { windowSeat };
 export function soundtrack(track: keyof typeof tracks) {
   let ctx: AudioContext | undefined;
   let music: AudioBufferSourceNode | undefined;
   let rendered: Promise<AudioBuffer> | undefined;
+  let mix: GainNode | undefined;
+  let battle: Promise<AudioBuffer> | undefined;
+  let chase: AudioBufferSourceNode | undefined;
+  let fighting = false;
+  function switchScore() {
+    const audio = ctx, calm = mix;
+    if (!audio || !calm || !fighting || chase) return;
+    battle ??= riptide();
+    void battle.then(buffer => {
+      if (ctx !== audio || !fighting || chase) return;
+      const source = audio.createBufferSource(), loudness = audio.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(loudness).connect(audio.destination);
+      const now = audio.currentTime;
+      loudness.gain.value = 0;
+      loudness.gain.setTargetAtTime(1, now, 0.05);
+      source.start();
+      calm.gain.setTargetAtTime(0, now, 0.06);
+      chase = source;
+      source.onended = () => { source.disconnect(); loudness.disconnect(); };
+      fadeOut = () => {
+        loudness.gain.setTargetAtTime(0, audio.currentTime, 0.08);
+        source.stop(audio.currentTime + 0.45);
+      };
+    }).catch(() => { /* Keep the reef music if the chase cannot render. */ });
+  }
+  let fadeOut: (() => void) | undefined;
   let muted = false;
+  let override = false;
+  function playback(enabled: boolean) {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (!session || (!enabled && !override)) return;
+    try {
+      session.type = enabled ? 'playback' : 'auto';
+      override = enabled;
+    } catch { /* Optional browser audio session support. */ }
+  }
   let active = false;
   function resume() {
     active = true;
@@ -83,16 +155,19 @@ export function soundtrack(track: keyof typeof tracks) {
     try {
       if (!ctx) {
         const audio = ctx = new AudioContext();
+        mix = audio.createGain();
+        mix.connect(audio.destination);
         rendered ??= tracks[track]();
         void rendered.then(buffer => {
           if (ctx !== audio) return;
           music = audio.createBufferSource();
           music.buffer = buffer;
           music.loop = true;
-          music.connect(audio.destination);
+          music.connect(mix!);
           music.start();
         }).catch(() => { /* Effects still work without offline rendering. */ });
       }
+      switchScore();
       void ctx.resume().catch(() => {});
     } catch { /* Restricted browsers can play silently. */ }
   }
@@ -102,16 +177,34 @@ export function soundtrack(track: keyof typeof tracks) {
   return {
     resume,
     pause() { active = false; suspend(); },
+    combat(active: boolean) {
+      fighting = active;
+      if (active) switchScore();
+      else {
+        fadeOut?.();
+        fadeOut = undefined;
+        chase = undefined;
+        if (ctx && mix) mix.gain.setTargetAtTime(1, ctx.currentTime, 0.12);
+      }
+    },
     toggle() {
       muted = !muted;
+      playback(!muted);
       if (muted) suspend();
       else if (active) resume();
       return muted;
     },
-    cue(kind: 'drop' | 'eat') {
+    cue(kind: 'drop' | 'eat' | 'alert' | 'laser' | 'hit' | 'victory') {
       if (!ctx || muted || !active || ctx.state !== 'running') return;
       const t = ctx.currentTime;
-      if (kind === 'drop') {
+      if (kind === 'alert') {
+        for (const dt of [0, 0.27, 0.54]) voice(ctx, ctx.destination, t + dt, 0.22, 330, 660, 0.11);
+      } else if (kind === 'laser') voice(ctx, ctx.destination, t, 0.11, 1280, 230, 0.09);
+      else if (kind === 'hit') voice(ctx, ctx.destination, t, 0.15, 200, 55, 0.16);
+      else if (kind === 'victory') {
+        for (const [i, note] of [67, 71, 74, 79].entries())
+          voice(ctx, ctx.destination, t + 0.09 * i, 0.42, hz(note), hz(note), 0.12);
+      } else if (kind === 'drop') {
         voice(ctx, ctx.destination, t, 0.23, 520, 155, 0.18);
       } else {
         voice(ctx, ctx.destination, t, 0.16, 390, 525, 0.12);
@@ -120,6 +213,10 @@ export function soundtrack(track: keyof typeof tracks) {
     },
     close() {
       active = false;
+      playback(false);
+      fighting = false;
+      chase?.stop();
+      chase = fadeOut = mix = undefined;
       music?.stop();
       music = undefined;
       if (ctx) void ctx.close().catch(() => {});

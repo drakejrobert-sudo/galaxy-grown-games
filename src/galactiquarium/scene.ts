@@ -4,7 +4,8 @@ import {
   SRGBColorSpace, SphereGeometry,
 } from 'three';
 import type { SpaceViewport } from '../game/three/viewport';
-import { tank } from './definitions';
+import { snapper } from './snapper';
+import { farewell, tank } from './definitions';
 import { school } from './creatures';
 import type { Aquarium } from './rules';
 import { incubator } from './incubator';
@@ -22,6 +23,7 @@ export function scene(view: SpaceViewport) {
   sun.position.set(1, 3, 3);
   view.scene.add(sun, new HemisphereLight(0xfffaff, 0xf4baff, 1.9));
   const spawn = school(view);
+  const predator = snapper(view);
   const fish: ReturnType<typeof spawn>[] = [];
   const obj = new Object3D();
   function batch(geometry: ConeGeometry | RingGeometry | SphereGeometry,
@@ -62,10 +64,16 @@ export function scene(view: SpaceViewport) {
       texture.needsUpdate = true;
     }
     const t = s.time;
-    while (fish.length < s.fish.length) fish.push(spawn());
+    predator(s);
+    const count = s.fish.length + s.farewells.length;
+    while (fish.length < count) fish.push(spawn());
     fish.forEach((model, i) => {
-      model.root.visible = !!s.fish[i];
+      model.root.visible = i < count;
       if (s.fish[i]) model.pose(s.fish[i]);
+      else if (i < count) {
+        const last = s.farewells[i - s.fish.length];
+        model.pose(last.fish, Math.max(0, 1 - (last.until - t) / farewell));
+      }
     });
     for (let i = 0; i < leaves.count; i++) {
       const h = 12 + i * 71 % 37, x = 16 + i * 43 % 243;

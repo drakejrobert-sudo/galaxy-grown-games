@@ -19,3 +19,10 @@ export const shop = [
   { id: 'part', name: 'Nova Incubator', price: level.parts[0].price },
 ] as const;
 export type Item = typeof shop[number]['id'];
+
+// Provisional Phase 2A playtest tuning, in seconds and tank coordinates.
+export const invasion = {
+  calm: 90, warning: 5, health: 8, firstBite: 6, bite: 5,
+  duration: 25, cooldown: 0.2, radius: 50, reach: 65, speed: 185,
+};
+export const farewell = 2;

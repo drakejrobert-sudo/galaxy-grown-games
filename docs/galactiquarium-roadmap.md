@@ -6,7 +6,7 @@ Build a free standalone aquarium where feeding leads to growth, collecting leads
 
 ## Milestones
 
-Phase 1 is implemented for review. See the [engineering playtest](galactiquarium-playtest.md). Owner acceptance is pending in #155. Phases 2–5 remain future work. The starter aquarium already includes a single original music loop and feeding sounds.
+Phase 1 merged in #168. Phase 2A adds [fish health](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/169), the first Void Snapper encounter from #156 and the #155 audio follow-up in one comparison build. See the [engineering playtest](galactiquarium-playtest.md). Owner acceptance is pending in #155. Check reaction time on physical touch before adding a second threat. Next compare mixed tanks and tiered drops in #157. Complete #156 before #158 upgrades. Progression remains in Phase 3.
 
 | Phase | Work | Depends on | Acceptance |
 | --- | --- | --- | --- |

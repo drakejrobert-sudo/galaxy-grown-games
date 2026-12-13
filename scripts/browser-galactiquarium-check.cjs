@@ -21,7 +21,7 @@ async function play(page, snap) {
         title: document.querySelector('dialog[open] h2')?.textContent,
         balance: Number(document.querySelector('#cash').textContent.split(' ')[1]),
         count: parseInt(document.querySelector('#count').textContent),
-        coins: find('.coin'), hungry: [...find('.urgent'), ...find('.meal')],
+        coins: find('.coin'), hungry: find('.meal'),
         pellet: find('.pellet').length, progress: document.querySelector('#progress').textContent,
         part: !document.querySelector('#part').disabled, upgrade: !document.querySelector('#food').disabled,
       };
@@ -93,6 +93,8 @@ async function play(page, snap) {
       const resources = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
       assert.ok(!(await resources()).some(url => /three|runtime-|viewport-/.test(url)));
       await snap('start-' + width);
+      assert.equal(await page.isChecked('#peaceful'), false);
+      if (process.env.FULL_RUN && !touch) await click('#peaceful');
       assert.ok(await page.evaluate(() => document.querySelector('#startRun').getBoundingClientRect().bottom <= innerHeight));
       await click('#startRun');
       await page.waitForSelector('#canvas canvas');

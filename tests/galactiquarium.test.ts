@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buy, clock, createAquarium, interact, ready, stage, step, tick } from '../src/galactiquarium/rules.ts';
-import { guppy, tank } from '../src/galactiquarium/definitions.ts';
+import { buy, clock, createAquarium, defend, interact, ready, stage, step, tick } from '../src/galactiquarium/rules.ts';
+import { guppy, invasion, tank } from '../src/galactiquarium/definitions.ts';
 
 function run(seconds: number, collectEvery = 1, expand = true) {
-  const s = createAquarium(101);
+  const s = createAquarium(101, true);
   for (let i = 0; i < seconds * 60 && s.status === 'running'; i++) {
     if (i % 30 === 0) {
       if (i % (collectEvery * 60) === 0) for (const d of [...s.stars]) interact(s, d, 30);
@@ -211,4 +211,151 @@ test('missed pellets never count as bites and a contested pellet counts just onc
   interact(s, point, 22);
   tick(s);
   assert.equal(s.meals, 1);
+});
+
+function advance(s: ReturnType<typeof createAquarium>, seconds: number) {
+  for (let i = 0; i < Math.round(seconds / step); i++) tick(s);
+}
+function mature(peaceful = false) {
+  const s = createAquarium(17, peaceful);
+  s.time = invasion.calm - 1;
+  s.fish[0].growth = 5;
+  s.raised = 1;
+  return s;
+}
+function invaded() {
+  const s = mature();
+  advance(s, 1 + invasion.warning);
+  assert.ok(s.enemy);
+  return s;
+}
+
+test('first warning needs a living adult, takes five seconds and respects pause and peaceful runs', () => {
+  const s = mature(), quiet = mature(true);
+  advance(quiet, 7);
+  assert.equal(quiet.arrival, undefined);
+  assert.equal(quiet.enemy, undefined);
+  s.fish[0].growth = 4;
+  advance(s, 2);
+  assert.equal(s.arrival, undefined);
+  s.fish[0].growth = 5;
+  tick(s);
+  assert.equal(s.arrival, s.time + 5);
+  s.status = 'paused';
+  const copy = structuredClone(s);
+  advance(s, 10);
+  assert.deepEqual(s, copy);
+  s.status = 'running';
+  advance(s, 5 - step);
+  assert.equal(s.enemy, undefined);
+  tick(s);
+  assert.equal(s.enemy?.hp, 8);
+});
+
+test('defense freezes economy and hunger, misses are free and held shots share a cooldown', () => {
+  const s = invaded(), e = s.enemy!;
+  s.food.push({ id: 21, x: e.x, y: e.y, life: 1, value: 1 });
+  s.stars.push({ id: 22, x: e.x, y: e.y, life: 1, value: 20 });
+  const economy = () => [s.credits, s.food, s.stars, s.fish.map(f => [f.hunger, f.next])];
+  const before = structuredClone(economy());
+  buy(s, 'fish');
+  interact(s, e, 30);
+  defend(s, { x: 400, y: 0 });
+  defend(s, e);
+  advance(s, invasion.cooldown - step);
+  assert.equal(e.hp, 8);
+  tick(s);
+  assert.equal(e.hp, 7);
+  defend(s);
+  advance(s, 2);
+  assert.equal(e.hp, 7);
+  assert.deepEqual(economy(), before);
+  assert.equal(s.fish.length, 2);
+  s.status = 'paused';
+  const copy = structuredClone(s);
+  advance(s, 30);
+  assert.deepEqual(s, copy);
+});
+
+test('a lethal held shot wins the bite tie, then a full calm interval precedes the next warning', () => {
+  const s = invaded(), e = s.enemy!;
+  const prey = s.fish[0];
+  Object.assign(e, { hp: 1, x: prey.x, y: prey.y, biteAt: s.time + step, fireAt: s.time + step });
+  defend(s, e);
+  tick(s);
+  assert.equal(s.enemy, undefined);
+  assert.equal(s.fish.length, 2);
+  assert.equal(s.bursts[0].kind, 'victory');
+  for (const f of s.fish) f.hunger = -40;
+  advance(s, 90 - step);
+  assert.equal(s.arrival, undefined);
+  tick(s);
+  assert.ok(s.arrival);
+  advance(s, 5);
+  assert.equal(s.enemy?.hp, 8);
+});
+
+test('missing prey resets the countdown and retreat restores the tank without a bite', () => {
+  const s = invaded(), e = s.enemy!;
+  s.fish.shift();
+  e.biteAt = s.time;
+  tick(s);
+  assert.equal(e.target, s.fish[0].id);
+  assert.equal(e.biteAt, s.time + 5);
+  e.retreatAt = s.time + step;
+  tick(s);
+  assert.equal(s.enemy, undefined);
+  assert.equal(s.bursts.length, 0);
+  assert.equal(s.fish.length, 1);
+});
+
+test('unopposed bites are spaced, resolve once and leave an empty reef recoverable only with funds', () => {
+  for (const cash of [124, 125]) {
+    const s = invaded();
+    s.credits = cash;
+    advance(s, 6 - step);
+    assert.equal(s.fish.length, 2);
+    advance(s, 0.5);
+    assert.equal(s.fish.length, 1);
+    assert.equal(s.bursts[0].kind, 'eaten');
+    assert.equal(s.farewells.length, 0);
+    advance(s, 4);
+    assert.equal(s.fish.length, 1);
+    advance(s, 2);
+    assert.equal(s.enemy, undefined);
+    assert.equal(s.fish.length, 0);
+    assert.equal(s.status, cash < 125 ? 'lost' : 'running');
+    buy(s, 'fish');
+    assert.equal(s.fish.length, cash < 125 ? 0 : 1);
+  }
+});
+
+test('simultaneous starvation frees slots immediately and delays defeat only for the farewell', () => {
+  const s = mature();
+  s.credits = 100;
+  for (const f of s.fish) f.hunger = guppy.starvation - step;
+  s.fish[0].next = 0;
+  tick(s);
+  assert.equal(s.fish.length, 0);
+  assert.equal(s.stars.length, 0);
+  assert.equal(s.farewells.length, 2);
+  assert.equal(s.ending, true);
+  buy(s, 'fish');
+  interact(s, { x: 10, y: 20 }, 30);
+  assert.equal(s.credits, 100);
+  advance(s, 1.9);
+  assert.equal(s.status, 'running');
+  advance(s, 0.2);
+  assert.equal(s.status, 'lost');
+});
+
+test('losing the only adult with no food ends combat even with a surviving baby', () => {
+  const s = invaded();
+  s.credits = 0;
+  advance(s, 6.25);
+  assert.equal(s.fish.length, 1);
+  assert.equal(s.ending, true);
+  assert.equal(s.enemy, undefined);
+  advance(s, 1);
+  assert.equal(s.status, 'lost');
 });

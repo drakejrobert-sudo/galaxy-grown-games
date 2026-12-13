@@ -19,6 +19,16 @@ Tap open water near fish to drop food, then collect falling stars before they di
 
 Count each adult once even if it later dies. A mature fish earns roughly two credits per second before costs. Four produce about eight. At 75% collection, 1,900 credits takes over five minutes at that rate, plus growth, food and purchases. Measure first adulthood, missed stars, extra purchases and completion time before tuning. Target 5–10 minutes for a new player. Each purchase builds on the tank floor. The glass shell appears first. The stellar core lights the reef, then the hatching matrix crowns the core with a constellation. Victory preserves a picture of the completed reef with a mystery silhouette. Defeat requires no remaining path to income or victory, including cash on the floor and food in the water. Explain the loss and offer immediate replay.
 
+## Defend the Reef · Phase 2A
+
+The initial feeding bubbles appear at nine hunger seconds. At 30 seconds the guppy goes pale green, droops its fins and slows its tail beat. Actual swimming speed stays unchanged. A bite at the 60-second limit saves it. A starved guppy immediately leaves the school and rolls belly-up with X eyes for two seconds. Loss presentation waits for the farewell. An eaten fish disappears in bubbles instead.
+
+Invasions default on. The Peaceful switch lasts through restart. The following values are provisional. Wait at least 90 seconds from launch or the previous encounter's end and require a living adult. Warn for five seconds while the tank runs normally. The Void Snapper enters opposite the oldest surviving fish. A ring and countdown mark its prey. It can bite after six seconds and every five seconds thereafter. It needs to close the distance to bite, withdraws after 25 seconds or an empty tank, and takes eight hits to defeat. A lethal shot on the bite tick saves the prey.
+
+During combat only swimming, combat and visual effects continue. Aim directly with mouse or touch and hold or drag to sustain fire. Use arrows or WASD with Space or Enter for keyboard play. Shots share a 0.2-second cooldown, cost nothing and grant no currency. Hunger, drops, pellets and shopping resume on exit. The existing recovery budget still decides defeat.
+
+The original procedural Snapper uses the same orthographic view as the school. The warning plays a three-pulse cue. On entry the reef score crossfades to **Riptide**, an original eight-bar 144 BPM loop with synthesized percussion, pulsing bass and a descending answer. On exit the reef track returns. Alert, laser, impact and victory cues use original oscillator envelopes. Mute and pause affect the entire mix. Only explicit Unmute requests a playback audio session where supported. On iPhone test Silent Mode both ways, including a fresh visit.
+
 ## Species proposals
 
 Only the Star Guppy ships initially. Future definitions add purchase price, hunger rate, food preferences, growth thresholds, swim speed, drop interval and value, health, ability, biome affinity and predator/prey relationships as each system arrives.

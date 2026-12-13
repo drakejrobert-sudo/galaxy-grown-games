@@ -13,6 +13,11 @@ Use available Playwright, browser tools or manual control. Serve with `npm run d
 
 Capture baseline screenshots before visual edits. Use isolated contexts so QA never overwrites a real GM save. When Playwright is installed, run `node scripts/browser-polish-check.cjs`. Optional `PLAYWRIGHT_MODULE` points to an existing installation; `BASE_URL` and `QA_OUTPUT` override URL/output. No personal path is hard-coded.
 
+## Galactiquarium
+
+- Run `node scripts/browser-galactiquarium-check.cjs` for layout, audio graph, lifecycle and fallback. Set `FULL_RUN=1` for a real-time peaceful win. Run `node scripts/browser-reef-defense.cjs` for the invasion and starvation checks. This second script accelerates the animation clock. Report it separately from real-time reaction and frame pacing.
+- Set `BASE_URL` to the served Pages base ending in `/galaxy-grown-games/` or the Sites root ending in `/`. Use separate `QA_OUTPUT` directories. Inspect captures at phone size. Verify warning and target readability, shop lock, free misses and returning to feeding without a stray purchase. Check audio and Silent Mode on physical Safari separately.
+
 ## Affected flows
 
 - Shared game changes: all eight combinations; actual applicable controls, pause/resume, resize, retry, results and copy. For mechanics, include all bands with/without Natural 1. Synthetic state fixtures test rendering, not earned scores or balance.
