@@ -9,7 +9,15 @@ Player link: [play.drakesfood.com](https://play.drakesfood.com/). The player lin
 
 ## Games
 
-Open **Games** in the main navigation to find **Ship Encounters** (Flight Deck), **Tanks** (Hillside Tanks), and **Casino Games**. Use `#/flight` to link directly to Flight Deck. Shared encounter links, assigned Room seat links, and Hillside Tanks bookmarks still open their game.
+Open **Games** in the main navigation to find **Ship Encounters** (Flight Deck), **Tanks** (Hillside Tanks), **Casino Games**, and **Aquarium Games**. Use `#/flight` to link directly to Flight Deck. Shared encounter links, assigned Room seat links, and Hillside Tanks bookmarks still open their game.
+
+### Galactiquarium
+
+Open **Games → Aquarium Games → Galactiquarium** or `#/games/galactiquarium` for a solo visit to Starlight Reef. Tap near hungry Star Guppies to feed them for five credits. Collect gold stars, raise four adults over the course of the run and assemble the Nova Incubator. Keep enough credits for food. Enhanced food doubles nutrition.
+
+Use touch or mouse, or focus the aquarium and move with arrows/WASD, then press Space or Enter. Use Mute for music and feeding sounds, Tab for the shop and P or Escape for pause, instructions and restart. Watch the incubator take shape on the reef floor. Switching away pauses play. Runs last for this page only and require WebGL 2. No campaign setup or sign-in is needed.
+
+See the [game design](docs/galactiquarium-game-design.md), [five-phase roadmap](docs/galactiquarium-roadmap.md) and [browser playtest](docs/galactiquarium-playtest.md).
 
 ### Casino Corrupt Blackjack
 

@@ -1,0 +1,141 @@
+* { box-sizing:border-box }
+[hidden] { display:none!important }
+:root { color-scheme:dark; font:16px ui-rounded,"Avenir Next",system-ui,sans-serif; color:#f4fbff;
+  background:radial-gradient(ellipse at 16% 0%,#19365b,transparent 65%),#090f29; --mint:#7dffe1; --gold:#ffdc76 }
+body { margin:0; min-height:100dvh }
+a { color:var(--mint); text-decoration:none }
+a:hover { text-decoration:underline }
+button, a { min-height:44px; display:inline-flex; align-items:center; justify-content:center; font:inherit; font-weight:700; touch-action:manipulation }
+button { cursor:pointer; color:inherit; background:#203558; border:1px solid #537599; padding:9px 16px; border-radius:15px }
+button:hover:enabled { background:#32557a }
+button:active:enabled { transform:scale(.97) }
+:focus-visible { outline:3px solid var(--gold); outline-offset:2px }
+.primary { background:var(--mint); color:#10223a; box-shadow:0 4px #20adab; padding:14px 26px; border:0 }
+.primary:enabled:hover { background:#bdfff0 }
+small { font-size:.81rem; text-transform:uppercase; letter-spacing:.16em; font-weight:800; color:var(--mint) }
+nav { display:flex; justify-content:center; gap:clamp(12px,3vw,36px); flex-wrap:wrap; padding:12px; font-size:14px }
+nav a { color:#c4d7ee }
+nav [aria-current] { color:var(--mint) }
+#start main { max-width:1140px; margin:auto; padding:4%; min-height:calc(100dvh - 75px);
+  display:grid; grid-template-columns:1.1fr 1fr; align-items:center; gap:5% }
+#cover { position:relative; overflow:hidden; border:5px solid #5271a2; border-radius:48% 48% 42% 42%; box-shadow:0 0 0 8px #122543,0 0 65px #4bd6f339 }
+#cover canvas { width:100%; display:block }
+#cover svg { position:absolute; width:50%; left:22%; top:26%; transform:rotate(-10deg); filter:drop-shadow(0 12px 18px #072c5d88) }
+h1,h2 { letter-spacing:-.055em; line-height:1.05; margin:14px 0; font-size:clamp(34px,4.3vw,58px) }
+h1 span { color:var(--mint) }
+p { color:#c7daf2; line-height:1.6; margin:18px 0 24px }
+.back { margin:6px 14px; font-size:14px }
+#game { width:min(100%,1340px); height:100dvh; margin:auto;
+  padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  display:grid; grid-template-columns:minmax(0,1fr) clamp(216px,22vw,285px); grid-template-rows:auto 1fr auto; gap:12px 20px }
+header,footer { grid-column:1/-1; display:flex; align-items:center; gap:18px }
+header { font-size:clamp(16px,1.6vw,22px) }
+header strong { color:var(--mint); margin-right:auto }
+header b { color:var(--gold) }
+#pause { font-size:15px }
+footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px; text-align:center }
+#ocean { container-type:size; display:grid; place-items:center }
+#tank { width:min(100cqw,133.333cqh); aspect-ratio:4/3; position:relative;
+  border-radius:5% / 6.66%; overflow:hidden; box-shadow:0 0 0 3px #486999,0 0 0 7px #102144,0 10px 32px #040922;
+  touch-action:none; user-select:none; -webkit-user-select:none; cursor:crosshair; container-type:inline-size }
+#tank:focus-visible { outline:2px solid var(--mint) }
+#canvas,#marks { position:absolute; inset:0; pointer-events:none }
+#marks i,.cursor { position:absolute; transform:translate(-50%,-50%); font-style:normal; pointer-events:none; text-align:center; font-weight:900 }
+.cursor { width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px #151542 }
+.meal,.urgent { font-size:clamp(12px,1.8cqw,19px); border-radius:16px; color:#32204c; padding:0 .42em; background:#fff1ed; box-shadow:0 2px 4px #14113766 }
+.urgent { background:#ff5075; color:white; border:2px solid white }
+.pellet { width:max(10px,1.9cqw); aspect-ratio:1; border-radius:50%; background:#ff478f; border:2px solid #ffeddb; box-shadow:0 0 10px #ff7ed3 }
+.coin { font-size:clamp(25px,5cqw,56px); color:#fff399; -webkit-text-stroke:1px #ffae19; text-shadow:0 3px #db7425,0 0 10px orange,0 0 20px #ffba20; line-height:1 }
+.fading { opacity:.65 }
+.effect { font-size:clamp(15px,2.4cqw,27px); text-shadow:0 2px 4px #07112c; color:#fff7ac }
+aside { align-self:center; display:grid; gap:26px; text-align:center }
+#assembly { display:flex; justify-content:center; gap:10px; margin:16px 0 }
+#assembly i { display:grid; place-items:center; width:46px; height:52px; font:26px system-ui; background:#203257; color:#8da4c6; border-radius:60% 60% 48% 48%; border:1px solid #526e96 }
+#assembly .built { background:var(--mint); color:#0d4161; box-shadow:0 0 18px #65ffdc77 }
+#progress { font-size:14px; color:#c4d7ee }
+#shop { display:grid; gap:12px }
+#shop button { flex-direction:column; gap:4px; padding:16px 4px }
+#shop b { color:var(--gold); font-size:15px }
+#shop button:disabled { background:#131e3c; border-color:#304264; color:#a1b3ce; cursor:default }
+#shop button:disabled b { color:#a1b3ce }
+#part:enabled { border-color:var(--mint); background:#114253 }
+dialog { max-width:min(92vw,480px); max-height:94dvh; padding:26px; border:1px solid #4974a6; border-radius:26px; background:#112546; text-align:center }
+dialog::backdrop { background:#030823cf }
+dialog button { margin:6px }
+dialog h2 { font-size:34px }
+@media(max-width:760px) {
+  #start main { grid-template-columns:auto; text-align:center; gap:24px; align-content:center }
+  #cover { width:min(75vw,36vh); margin:auto }
+  #start p { margin:12px auto; max-width:460px }
+  #start button { display:block; margin:auto }
+  header strong { display:none }
+  header { justify-content:space-between; gap:6px }
+}
+@media(orientation:portrait),(max-width:540px) {
+  #game { grid-template-rows:auto minmax(0,1fr) auto auto; grid-template-columns:100%; gap:10px; max-height:120vw; min-height:min(100dvh,850px) }
+  aside { gap:10px }
+  #shop { grid-template-columns:repeat(3,1fr); gap:5px }
+  #shop button { font-size:14px; padding:7px 2px; justify-content:space-between }
+  #goal { display:grid; gap:5px; justify-items:center }
+  #assembly { margin:0 }
+  #assembly i { width:27px; height:30px; font-size:18px }
+  footer { font-size:14px }
+}
+@media(max-height:540px) and (min-width:541px) {
+  #game { gap:6px 12px; padding-block:5px; grid-template-columns:1fr 195px }
+  aside,#shop { gap:5px }
+  #shop button { flex-direction:row; justify-content:space-between; padding:6px; font-size:14px }
+  #assembly,header strong { display:none }
+  header { justify-content:space-between }
+  footer,#progress { font-size:14px }
+  dialog { padding:12px }
+  dialog h2 { margin:6px auto; font-size:25px }
+  dialog p { margin:6px; line-height:1.3 }
+  #start main { grid-template-columns:1fr 1.4fr; padding:2% }
+  #cover { width:100% }
+  #start p { line-height:1.3; margin:10px auto }
+}
+#shop em { font-style:normal; font-size:14px; font-weight:400; color:#b9cde6 }
+@media (max-height:540px),(max-width:540px) { #shop em { display:none } }
+@media (orientation:portrait) and (min-height:720px) and (max-width:600px) {
+  #game { max-height:100dvh; padding-block:3dvh; gap:2dvh }
+  #shop { grid-template-columns:1fr; gap:9px }
+  #shop button { display:grid; grid-template-columns:1fr auto; padding:8px 16px; text-align:left; font-size:16px }
+  #shop em { display:block }
+  #shop b { grid-column:2; grid-row:1/3 }
+  #assembly i { width:36px; height:42px; font-size:24px }
+}
+@media (max-width:600px) and (max-height:730px) {
+  #start nav { padding:0 4px; gap:9px; font-size:13px }
+  #start main { min-height:calc(100dvh - 44px); gap:14px; padding-block:8px }
+  #start p { line-height:1.35; margin:9px auto }
+  #start h1 { margin:6px auto }
+  #cover { width:min(60vw,29dvh) }
+}
+@media (max-height:370px) and (orientation:landscape) {
+  #start nav { padding:0 }
+  #start main { min-height:calc(100dvh - 44px); gap:12px; padding-block:4px }
+  #start #cover { width:92% }
+  #start p { font-size:14px }
+  #start button { display:inline-flex; padding:8px 12px }
+  #start .back { margin:0 4px }
+  #start h1 { font-size:30px }
+}
+#mute { font-size:15px }
+#mute[aria-pressed=true] { color:var(--mint) }
+dialog canvas { width:min(100%,42dvh); border-radius:14px }
+dialog:has(canvas) { padding:14px }
+dialog:has(canvas) p { margin:6px 0 }
+@media(max-width:420px) {
+  header { font-size:14px; gap:3px }
+  header button { padding:6px 9px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  dialog:has(canvas) { max-width:96vw; width:680px }
+  dialog canvas { float:left; width:44%; margin:0 8px 0 0 }
+  dialog:has(canvas) p { font-size:14px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  dialog canvas { animation:activate .8s ease-out }
+  @keyframes activate { from { filter:brightness(1.5) } }
+}

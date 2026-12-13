@@ -13,6 +13,9 @@ switch (siteRoute(hash, window.location.search, sites)) {
       import('./galaxy/view').then(module => module.showGalaxyMap()).catch(showLoadError);
     }
     break;
+  case 'galactiquarium':
+    import('./galactiquarium/view').catch(showLoadError);
+    break;
   case 'games':
     import('./games/view').catch(showLoadError);
     break;

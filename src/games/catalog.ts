@@ -49,6 +49,14 @@ export const gameCatalog: readonly GameCategory[] = [
       },
     ],
   },
+  {
+    title: 'Aquarium Games',
+    games: [{
+      title: 'Galactiquarium',
+      href: './#/games/galactiquarium',
+      description: 'Raise Star Guppies, gather starlight and hatch a mystery in a solo orbital aquarium.',
+    }],
+  },
 ];
 
 export function renderGameCatalog(): string {

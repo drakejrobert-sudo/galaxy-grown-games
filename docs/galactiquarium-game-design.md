@@ -1,0 +1,65 @@
+# Galactiquarium
+
+A free, single-player aquarium game for short, repeatable sessions. Start with two tiny fish and a window onto space. Learn their rhythms, decide when to expand, and bring an unfamiliar egg to life. No knowledge of Galaxy Grown, account, room, payments, ads, runtime AI or external service is required.
+
+## Starlight Reef
+
+The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Pellets are small and pink, income is a golden star, and a hungry fish asks for food with a symbol. Movement, shape and text supplement color.
+
+Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run.
+
+| Provisional tuning | Purpose |
+| --- | --- |
+| 200 credits, two babies, 100 per extra fish, 12 slots | Grow early or keep a feeding reserve |
+| 5 per pellet, five active, 12 seconds of life | Aim near hungry fish and avoid waste |
+| Juvenile at two nutrition, adult at five | Show early change before the first payoff |
+| Enhanced food costs 250 once | Double nutrition and stretch the feeding window |
+| Adult drops 20 every 9–11 seconds, 15 seconds to collect | Balance attention between fish and the floor |
+| Shell 300 after two adults, core 600 after three, matrix 1,000 after four | Spend income on a larger school and complete the Nova Incubator |
+
+Count each adult once even if it later dies. A mature fish earns roughly two credits per second before costs. Four produce about eight. At 75% collection, 1,900 credits takes over five minutes at that rate, plus growth, food and purchases. Measure first adulthood, missed stars, extra purchases and completion time before tuning. Target 5–10 minutes for a new player. Each purchase builds on the tank floor. The glass shell appears first. The stellar core lights the reef, then the hatching matrix crowns the core with a constellation. Victory preserves a picture of the completed reef with a mystery silhouette. Defeat requires no remaining path to income or victory, including cash on the floor and food in the water. Explain the loss and offer immediate replay.
+
+## Species proposals
+
+Only the Star Guppy ships initially. Future definitions add purchase price, hunger rate, food preferences, growth thresholds, swim speed, drop interval and value, health, ability, biome affinity and predator/prey relationships as each system arrives.
+
+| Species | Role and visual hook |
+| --- | --- |
+| Star Guppy | Affordable starter with a constellation flank |
+| Solar Goldfish | Radiant mane, valuable but slower drops |
+| Crystalfin | Faceted dorsal sails grow harvestable crystals |
+| Neon Minnow | Fast schools pulse in synchrony when fed together |
+| Moon Puffer | Inflates into a temporary shield, suspending production |
+| Rocket Koi | Costly, high-output comet tail and a big appetite |
+| Cyber Angler | Deep-sea specialist lights up a feeding area |
+| Void Barracuda | Predator converts surplus prey into high-tier income |
+| Prism Ray | Rare glider rewards mixed schools |
+| Celestial Dragonfish | Late-game producer requiring an elaborate habitat, earned through play |
+
+## Companion proposals
+
+Bring up to three distinct companions. Make collection, feeding, income and survival compete for slots. Cap stacked slowdowns and avoid self-sustaining combinations that remove every decision. Compare equally funded tanks with and without each combination.
+
+| Companion | Ability and tradeoff |
+| --- | --- |
+| Astro Snail | Gathers fallen stars slowly along the floor |
+| Nebula Jelly | Makes energy crystals at long intervals |
+| Robo Crab | Distributes food from a limited budget |
+| Void Shark | Hunts invaders, leaving gaps between patrols |
+| Chrono Turtle | Slows hunger within a moving radius |
+| Cosmic Clam | Produces a valuable pearl that needs prompt collection |
+| Medic Axolotl | Heals one injured fish at a time |
+| Gravity Eel | Groups currency for manual collection |
+| Phantom Octopus | Briefly conceals threatened fish, interrupting their production |
+| Star Dragon | Generates valuable drops after a sustained feeding streak |
+| Orbit Moth | Marks the next invader entry point early in exchange for a support slot |
+
+## Beyond the reef
+
+Alternate calm growth with clearly warned incursions. Introduce one enemy and a generous recovery interval before enemy mixes or bosses. Teach upgrades through level goals. Reward discovery with an encyclopedia and new team choices. Keep a permanent aquarium independent of survival and timed challenges.
+
+Candidate environments include Tropical Alien Reef (schooling), Orbital Space Station (nursery), Bioluminescent Deep Sea (light), Frozen Moon (slow currents), Volcanic Ocean (thermal vents), Crystal Caverns (refraction), Abandoned Research Facility (salvage), Mechanical Ocean (moving structures), Cosmic Void (gravity pockets) and Royal Fantasia Aquarium (display collections). These are design proposals. Check campaign sources and publication clearance before adopting canon. Keep private lore out of game assets.
+
+Phase 1 artwork is original code-authored geometry, vector artwork and procedural textures. Starlight Reef uses **Window Seat**, an original eight-bar, 72 BPM score synthesized in `src/galactiquarium/audio.ts`. Piano-like chords, bass, brush noise and echoed bell tones loop on the Web Audio clock. A descending plop marks a purchased pellet. A short rising pair marks consumption. All sound is generated from original note data, oscillators and seeded noise, with no samples or third-party licenses. The level selects its track. Start unlocks playback, Mute covers music and effects for this visit, and pause suspends the mix. Browsers without audio support can play silently.
+
+See the [delivery roadmap](galactiquarium-roadmap.md).

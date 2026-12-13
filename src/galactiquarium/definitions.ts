@@ -1,0 +1,21 @@
+export const tank = { width: 800, height: 600, floor: 550, margin: 62 };
+export const guppy = {
+  name: 'Star Guppy', cost: 100, max: 12, growth: [2, 5], speed: 56, chase: 156,
+  hungry: 9, warning: 30, starvation: 60, income: 20, interval: 9, variation: 2,
+};
+export const pellet = { price: 5, max: 5, speed: 44, lifetime: 12, nutrition: 1, enhanced: 2, upgrade: 250 };
+export const star = { max: 32, speed: 54, lifetime: 15 };
+export const level = {
+  name: 'Starlight Reef', track: 'windowSeat' as const, credits: 200, fish: 2,
+  parts: [
+    { name: 'Containment Shell', price: 300, adults: 2 },
+    { name: 'Stellar Core', price: 600, adults: 3 },
+    { name: 'Hatching Matrix', price: 1000, adults: 4 },
+  ],
+};
+export const shop = [
+  { id: 'fish', name: guppy.name, price: guppy.cost },
+  { id: 'food', name: 'Enhanced food', price: pellet.upgrade },
+  { id: 'part', name: 'Nova Incubator', price: level.parts[0].price },
+] as const;
+export type Item = typeof shop[number]['id'];

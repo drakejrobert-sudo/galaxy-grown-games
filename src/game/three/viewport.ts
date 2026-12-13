@@ -1,4 +1,4 @@
-import { Scene, WebGLRenderer, type PerspectiveCamera } from 'three';
+import { Scene, WebGLRenderer, type Camera } from 'three';
 
 interface Disposable { dispose(): void }
 
@@ -16,7 +16,7 @@ export function createSpaceViewport(width: number, height: number, onContextLoss
   let disposed = false;
   let pixelRatioCap = 1.5;
   let slowTime = 0;
-  let currentCamera: PerspectiveCamera | undefined;
+  let currentCamera: Camera | undefined;
   const loseContext = (event: Event) => {
     event.preventDefault();
     onContextLoss();
@@ -46,7 +46,7 @@ export function createSpaceViewport(width: number, height: number, onContextLoss
       });
       observer.observe(container);
     },
-    render(camera: PerspectiveCamera, frameMilliseconds: number) {
+    render(camera: Camera, frameMilliseconds: number) {
       currentCamera = camera;
       slowTime = frameMilliseconds > 25 ? slowTime + frameMilliseconds : 0;
       if (slowTime >= 900 && pixelRatioCap > 0.85) {
