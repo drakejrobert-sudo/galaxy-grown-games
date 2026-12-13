@@ -28,3 +28,12 @@ Apple M5, Chrome 158 with Metal, initial two-fish scene, 360 animation intervals
 ## Owner checks
 
 Record revision, hardware, OS, orientation and controls in #155. Time first adult and first win without assistance. Try missing stars and overspending. Check the food bubbles, urgency cue, upgrade value and whether raising four adults feels rewarding. Rotate while playing, switch apps and resume. Assess a crowded tank on iPhone and iPad Safari. Keep balance provisional until these runs.
+
+## Starlight Reef polish follow-up
+
+Local only, following the original v33 preview. No publication requested.
+
+- In Chrome, open Home → Games → Galactiquarium. With seed 4321, place a pellet across the tank from the first fish at six seconds. Sampling the rendered pose over two reversals, the largest one-step fan rotation change fell from 1.076 to 0.115 radians and body yaw from 0.697 to 0.133 radians. A fixed-step test repeats a reversal late in a run.
+- The 459-test suite, TypeScript, Pages and Sites builds, assets and Worker checks passed. The browser check observes the live music loop, one drop tone, two bite tones and mute/pause/resume. A Web Audio capture on emulated touch recorded the plop with the pellet visible, then the two ascending notes 75 ms apart when the pellet disappeared and the heart appeared. Device output and subjective mix remain owner checks.
+- Using ordinary mouse controls with an accelerated animation clock on the local Sites build, raise four adults and buy all three parts. Screenshots show the dome, powered side rails and finished egg with a constellation. The victory photo stays visible after WebGL teardown. The accelerated run measures behavior, not human pacing.
+- On physical iPhone/iPad Safari, check repeated reversals, loop comfort over several minutes, drop versus bite, mute, app switching and visibility of each component in both orientations.

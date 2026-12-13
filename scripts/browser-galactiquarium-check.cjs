@@ -30,6 +30,7 @@ async function play(page, snap) {
     if (info.title) {
       console.log(await page.locator('dialog').innerText());
       assert.equal(info.title, 'Nova activated!');
+      await page.waitForSelector('dialog canvas');
       await snap('victory');
       return;
     }
@@ -42,7 +43,10 @@ async function play(page, snap) {
     else if (info.hungry.length && !info.pellet) await page.mouse.click(...info.hungry[0]);
     else if (info.count < 4 && info.balance >= 150) await page.click('#fish');
     else if (info.upgrade && info.balance >= 300) await page.click('#food');
-    else if (info.part) await page.click('#part');
+    else if (info.part) {
+      await page.click('#part');
+      await snap('incubator-' + (parseInt(info.progress) + 1));
+    }
     await page.waitForTimeout(350);
   }
   assert.fail('Timed out waiting for victory');
@@ -64,7 +68,26 @@ async function play(page, snap) {
         await page.waitForTimeout(300);
         await page.screenshot({ path: path.join(out, name + '.png') });
       };
-      await page.goto(base + '#/games');
+      await page.addInitScript(() => {
+        // Observe the live graph separately from offline music synthesis.
+        window.cues = [];
+        window.loops = 0;
+        const start = OscillatorNode.prototype.start;
+        OscillatorNode.prototype.start = function (at) {
+          if (this.context instanceof AudioContext) window.cues.push(at);
+          return start.call(this, at);
+        };
+        const playSource = AudioBufferSourceNode.prototype.start;
+        AudioBufferSourceNode.prototype.start = function (...args) {
+          if (this.loop && this.context instanceof AudioContext) {
+            window.loops++;
+            window.sound = this.context;
+          }
+          return playSource.apply(this, args);
+        };
+      });
+      await page.goto(base);
+      await click('nav a[href$="/games"]');
       await click('a[href$="/galactiquarium"]');
       await page.waitForSelector('#startRun');
       const resources = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
@@ -125,6 +148,26 @@ async function play(page, snap) {
       await click('#startRun');
       await page.waitForSelector('#canvas canvas');
       assert.equal(await page.locator('#canvas canvas').count(), 1);
+      await page.waitForFunction(() => window.sound?.state === 'running');
+      assert.equal(await page.evaluate(() => window.loops), 1);
+      const tank = await page.locator('#tank').boundingBox();
+      const point = [tank.x + tank.width / 2, tank.y + tank.height * 0.9];
+      if (touch) await page.touchscreen.tap(...point);
+      else await page.mouse.click(...point);
+      assert.equal(await page.evaluate(() => window.cues.length), 1);
+      await page.waitForFunction(() => window.cues.length === 3);
+      assert.ok(await page.evaluate(() => window.cues[2] > window.cues[1] && window.cues[1] > window.cues[0]));
+      await click('#mute');
+      await page.waitForFunction(() => window.sound.state === 'suspended');
+      await click('#tank');
+      assert.equal(await page.evaluate(() => window.cues.length), 3);
+      await click('#mute');
+      await page.waitForFunction(() => window.sound.state === 'running');
+      await click('#pause');
+      await page.waitForFunction(() => window.sound.state === 'suspended');
+      await click('#continue');
+      await page.waitForFunction(() => window.sound.state === 'running');
+      assert.equal(await page.evaluate(() => window.loops), 1);
       console.log(width, 'passed');
       await page.close();
     }

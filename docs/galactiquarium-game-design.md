@@ -17,7 +17,7 @@ Tap open water near fish to drop food, then collect falling stars before they di
 | Adult drops 20 every 9–11 seconds, 15 seconds to collect | Balance attention between fish and the floor |
 | Shell 300 after two adults, core 600 after three, matrix 1,000 after four | Spend income on a larger school and complete the Nova Incubator |
 
-Count each adult once even if it later dies. A mature fish earns roughly two credits per second before costs. Four produce about eight. At 75% collection, 1,900 credits takes over five minutes at that rate, plus growth, food and purchases. Measure first adulthood, missed stars, extra purchases and completion time before tuning. Target 5–10 minutes for a new player. A successful activation reveals a silhouette only. Defeat requires no remaining path to income or victory, including cash on the floor and food in the water. Explain the loss and offer immediate replay.
+Count each adult once even if it later dies. A mature fish earns roughly two credits per second before costs. Four produce about eight. At 75% collection, 1,900 credits takes over five minutes at that rate, plus growth, food and purchases. Measure first adulthood, missed stars, extra purchases and completion time before tuning. Target 5–10 minutes for a new player. Each purchase builds on the tank floor. The glass shell appears first. The stellar core lights the reef, then the hatching matrix crowns the core with a constellation. Victory preserves a picture of the completed reef with a mystery silhouette. Defeat requires no remaining path to income or victory, including cash on the floor and food in the water. Explain the loss and offer immediate replay.
 
 ## Species proposals
 
@@ -60,6 +60,6 @@ Alternate calm growth with clearly warned incursions. Introduce one enemy and a 
 
 Candidate environments include Tropical Alien Reef (schooling), Orbital Space Station (nursery), Bioluminescent Deep Sea (light), Frozen Moon (slow currents), Volcanic Ocean (thermal vents), Crystal Caverns (refraction), Abandoned Research Facility (salvage), Mechanical Ocean (moving structures), Cosmic Void (gravity pockets) and Royal Fantasia Aquarium (display collections). These are design proposals. Check campaign sources and publication clearance before adopting canon. Keep private lore out of game assets.
 
-Phase 1 artwork is original code-authored geometry, vector artwork and procedural textures. No external art or audio. Future sound should use original composition, synthesis or documented free licenses with creator, source, terms and attribution recorded alongside each asset. Respect mute and user activation.
+Phase 1 artwork is original code-authored geometry, vector artwork and procedural textures. Starlight Reef uses **Window Seat**, an original eight-bar, 72 BPM score synthesized in `src/galactiquarium/audio.ts`. Piano-like chords, bass, brush noise and echoed bell tones loop on the Web Audio clock. A descending plop marks a purchased pellet. A short rising pair marks consumption. All sound is generated from original note data, oscillators and seeded noise, with no samples or third-party licenses. The level selects its track. Start unlocks playback, Mute covers music and effects for this visit, and pause suspends the mix. Browsers without audio support can play silently.
 
 See the [delivery roadmap](galactiquarium-roadmap.md).

@@ -6,7 +6,7 @@ Build a free standalone aquarium where feeding leads to growth, collecting leads
 
 ## Milestones
 
-Phase 1 is implemented for review. See the [engineering playtest](galactiquarium-playtest.md). Owner acceptance is pending in #155. Phases 2–5 are proposed and unimplemented.
+Phase 1 is implemented for review. See the [engineering playtest](galactiquarium-playtest.md). Owner acceptance is pending in #155. Phases 2–5 remain future work. The starter aquarium already includes a single original music loop and feeding sounds.
 
 | Phase | Work | Depends on | Acceptance |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Phase 1 is implemented for review. See the [engineering playtest](galactiquarium
 | 4 | [Build survival, timed and seeded challenges](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/163) — Offer replayable goals with locally generated seeds and no external service. | #161 | Test identical seed replay, timer interruption and separation from campaign rewards. |
 | 4 | [Create a permanent aquarium and sandbox](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/164) — Let players arrange decorations, collect creatures and earn achievements independently from challenge runs. | #162 | Test save upgrades, placement bounds, inventory recovery and sandbox isolation. |
 | 5 | [Polish underwater lighting and creature reactions](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/165) — Enhance animated plants, fins, expression, caustics, particles and transitions while preserving contrast. | #162 | Compare matched scenes for readability and frame cost at different quality settings. |
-| 5 | [Create original music and soundscapes](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/166) — Add gesture-activated music, ambient loops and event cues. Document provenance for every sound. | #162 | Check mute, interruption, cleanup, licensing and silent play. |
+| 5 | [Create original music and soundscapes](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/166) — Expand the starter score and feeding cues to environment-specific music, ambience and other events. Document provenance for every sound. | #162 | Check mute, interruption, cleanup, licensing and silent play. |
 | 5 | [Expand accessibility and mobile graphics options](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/167) — Add reduced motion, scalable effects, contrast and accessible settings across modes. | #165, #166 | Verify keyboard, touch, reduced motion and sustained physical Safari performance across biomes. |
 
 ## Engineering gates

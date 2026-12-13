@@ -4,11 +4,11 @@ export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
 export type Fish = Point & {
   id: number; vx: number; vy: number; target: Point; wander: number;
-  hunger: number; growth: number; next: number; turn: number;
+  hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
 export type Aquarium = {
   seed: number; serial: number; time: number; credits: number; raised: number;
-  collected: number; enhanced: boolean; parts: number;
+  meals: number; collected: number; enhanced: boolean; parts: number;
   status: 'running' | 'paused' | 'won' | 'lost';
   fish: Fish[]; food: Drop[]; stars: Drop[];
   effects: (Point & { text: string; until: number })[];
@@ -28,10 +28,10 @@ function addFish(s: Aquarium) {
   const y = 155 + random(s) * 230;
   const turn = s.serial % 2 ? -1 : 1;
   s.fish.push({ id: ++s.serial, x, y, vx: turn * 40, vy: 0, target: { x, y },
-    wander: 0, turn, hunger: guppy.hungry, growth: 0, next: interval(s) });
+    wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: guppy.hungry, growth: 0, next: interval(s) });
 }
 export function createAquarium(seed: number): Aquarium {
-  const s: Aquarium = { seed, serial: 0, credits: level.credits, raised: 0, collected: 0,
+  const s: Aquarium = { seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
     time: 0, parts: 0, enhanced: false, status: 'running', fish: [], food: [], stars: [], effects: [] };
   for (let i = 0; i < level.fish; i++) {
     addFish(s);
@@ -129,10 +129,17 @@ function swim(s: Aquarium, f: Fish) {
   const blend = step * (food ? 8 : 3);
   f.vx += (dx - f.vx) * blend;
   f.vy += (dy - f.vy) * blend;
-  if (Math.abs(f.vx) > 8) f.turn += (Math.sign(f.vx) - f.turn) * step * 7;
+  // Integrate the beat so speed changes never shift earlier cycles. Limit the
+  // visual turn independently of steering, with a dead zone near zero velocity.
+  f.phase += step * (6 + Math.min(guppy.chase, Math.hypot(f.vx, f.vy)) / 30);
+  if (Math.abs(f.vx) > 8) {
+    const target = f.vx > 0 ? 0 : -Math.PI;
+    f.yaw += clamp((target - f.yaw) * 10, -8, 8) * step;
+  }
   f.x = clamp(f.x + f.vx * step, tank.margin, tank.width - tank.margin);
   f.y = clamp(f.y + f.vy * step, tank.margin, tank.floor);
   if (food && distance(f, food) <= 22 + stage(f) * 5) {
+    s.meals++;
     s.food.splice(s.food.indexOf(food), 1);
     const before = stage(f);
     f.hunger = -(food.value - 1) * guppy.hungry;

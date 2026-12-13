@@ -63,8 +63,6 @@ dialog { max-width:min(92vw,480px); max-height:94dvh; padding:26px; border:1px s
 dialog::backdrop { background:#030823cf }
 dialog button { margin:6px }
 dialog h2 { font-size:34px }
-.egg { display:block; margin:10px auto; width:80px; height:98px; line-height:90px; font-size:46px; color:#23224e; background:radial-gradient(ellipse,#fffacd,#42ffd4); border-radius:60% 60% 48% 48%; box-shadow:0 0 40px #70ffe6; animation:hatch .85s ease-out }
-@keyframes hatch { from { transform:scale(.1) rotate(-45deg) } }
 @media(max-width:760px) {
   #start main { grid-template-columns:auto; text-align:center; gap:24px; align-content:center }
   #cover { width:min(75vw,36vh); margin:auto }
@@ -97,9 +95,7 @@ dialog h2 { font-size:34px }
   #cover { width:100% }
   #start p { line-height:1.3; margin:10px auto }
 }
-@media(prefers-reduced-motion:reduce) { .egg { animation:none } }
 #shop em { font-style:normal; font-size:14px; font-weight:400; color:#b9cde6 }
-.egg svg { width:76%; filter:brightness(.2) }
 @media (max-height:540px),(max-width:540px) { #shop em { display:none } }
 @media (orientation:portrait) and (min-height:720px) and (max-width:600px) {
   #game { max-height:100dvh; padding-block:3dvh; gap:2dvh }
@@ -124,4 +120,22 @@ dialog h2 { font-size:34px }
   #start button { display:inline-flex; padding:8px 12px }
   #start .back { margin:0 4px }
   #start h1 { font-size:30px }
+}
+#mute { font-size:15px }
+#mute[aria-pressed=true] { color:var(--mint) }
+dialog canvas { width:min(100%,42dvh); border-radius:14px }
+dialog:has(canvas) { padding:14px }
+dialog:has(canvas) p { margin:6px 0 }
+@media(max-width:420px) {
+  header { font-size:14px; gap:3px }
+  header button { padding:6px 9px }
+}
+@media(max-height:540px) and (orientation:landscape) {
+  dialog:has(canvas) { max-width:96vw; width:680px }
+  dialog canvas { float:left; width:44%; margin:0 8px 0 0 }
+  dialog:has(canvas) p { font-size:14px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  dialog canvas { animation:activate .8s ease-out }
+  @keyframes activate { from { filter:brightness(1.5) } }
 }

@@ -28,6 +28,17 @@ export function mount(el: HTMLElement, s: Aquarium, update: () => void, failure:
     }
     return {
       stop,
+      photograph() {
+        // The winning purchase ends the simulation between frames. Paint it
+        // before releasing WebGL and retain only a flat image for the result.
+        paint(s, 0);
+        const image = document.createElement('canvas');
+        image.width = tank.width;
+        image.height = tank.height;
+        image.getContext('2d')?.drawImage(el.querySelector('canvas')!, 0, 0, image.width, image.height);
+        image.setAttribute('aria-label', 'The completed Nova Incubator in Starlight Reef');
+        return image;
+      },
       play() {
         if (!disposed && frame === undefined) frame = requestAnimationFrame(loop);
       },

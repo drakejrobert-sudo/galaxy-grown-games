@@ -71,11 +71,11 @@ export function school(view: SpaceViewport) {
     }
     oval(ink, 39, -4, 0, 2, 1.4, 7);
     view.scene.add(root);
-    return { root, pose(f: Fish, time: number) {
+    return { root, pose(f: Fish) {
       const age = stage(f);
-      const phase = time * (6 + Math.hypot(f.vx, f.vy) / 30) + f.id;
+      const phase = f.phase;
       root.position.set(f.x, tank.height - f.y, f.id % 12 * 0.6);
-      root.rotation.y = -Math.acos(f.turn);
+      root.rotation.y = f.yaw;
       root.rotation.z = -Math.atan2(f.vy, 180) + 0.035 * Math.sin(phase);
       root.scale.setScalar([0.59, 0.78, 1][age]);
       fan.rotation.y = Math.sin(phase) * 0.62;

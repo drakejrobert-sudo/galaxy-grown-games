@@ -175,3 +175,40 @@ test('closest star wins when touch targets overlap and the last collectible can 
   assert.equal(s.status, 'running');
   assert.equal(s.credits, 25);
 });
+
+test('late food reversals bound yaw and advance a continuous, speed-sensitive swim beat', () => {
+  const s = createAquarium(4321);
+  s.fish.length = 1;
+  const f = s.fish[0];
+  s.time = 360;
+  Object.assign(f, { x: 410, y: 220, vx: 56, vy: 0, yaw: 0 });
+  interact(s, { x: 80, y: 210 }, 22);
+  assert.equal(s.meals, 0);
+  let slowest = Infinity, fastest = 0;
+  for (let i = 0; i < 180; i++) {
+    const { phase, yaw } = f;
+    tick(s);
+    const delta = f.phase - phase;
+    assert.ok(delta >= 6 * step - 1e-8 && delta <= 11.2 * step + 1e-8);
+    assert.ok(Math.abs(f.yaw - yaw) <= 8 * step + 1e-8);
+    slowest = Math.min(slowest, delta);
+    fastest = Math.max(fastest, delta);
+    if (i === 50) assert.ok(f.yaw < -3 && f.vx < 0);
+  }
+  assert.ok(fastest > 1.3 * slowest);
+  assert.equal(s.meals, 1);
+  assert.equal(s.food.length, 0);
+});
+
+test('missed pellets never count as bites and a contested pellet counts just once', () => {
+  const s = createAquarium(60);
+  const point = { x: 220, y: 180 };
+  interact(s, point, 22);
+  s.food[0].life = step;
+  tick(s);
+  assert.equal(s.meals, 0);
+  s.fish.forEach(f => Object.assign(f, point));
+  interact(s, point, 22);
+  tick(s);
+  assert.equal(s.meals, 1);
+});

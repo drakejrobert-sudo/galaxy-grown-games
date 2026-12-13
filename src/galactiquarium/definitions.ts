@@ -6,7 +6,7 @@ export const guppy = {
 export const pellet = { price: 5, max: 5, speed: 44, lifetime: 12, nutrition: 1, enhanced: 2, upgrade: 250 };
 export const star = { max: 32, speed: 54, lifetime: 15 };
 export const level = {
-  name: 'Starlight Reef', credits: 200, fish: 2,
+  name: 'Starlight Reef', track: 'windowSeat' as const, credits: 200, fish: 2,
   parts: [
     { name: 'Containment Shell', price: 300, adults: 2 },
     { name: 'Stellar Core', price: 600, adults: 3 },

@@ -1,6 +1,7 @@
 import { surfaceNavigation } from '../site-navigation';
 import { guppy, level, pellet, shop, tank } from './definitions';
 import { buy, createAquarium, interact, offer, ready, type Aquarium, type Point } from './rules';
+import { soundtrack } from './audio';
 import { controls } from './input';
 import { reef } from './reef';
 import type { mount } from './runtime';
@@ -11,10 +12,10 @@ const get = (id: string) => document.getElementById(id)!;
 const back = '<a class="back" href="./#/games">Back to Games</a>';
 const help = `Drop pink food (◆ ${pellet.price}) near fish asking for a meal. Five bites grow a baby into an adult.
 Tap gold stars for credits. Raise four adults and buy all three Nova Incubator parts.`;
-const portrait = (id: string) => `<svg viewBox="0 0 240 160" aria-hidden="true">
-  <defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#ff4286"/><stop offset=".56" stop-color="#ff9a3e"/><stop offset="1" stop-color="#fff7cb"/></linearGradient></defs>
+const portrait = `<svg viewBox="0 0 240 160" aria-hidden="true">
+  <defs><linearGradient id="fin" x2="0" y2="1"><stop stop-color="#ff4286"/><stop offset=".56" stop-color="#ff9a3e"/><stop offset="1" stop-color="#fff7cb"/></linearGradient></defs>
   <path fill="#ff5385" d="M82 84Q28 22 6 27Q3 60 29 80Q5 111 10 137Q45 129 82 84M102 42Q96 18 113 5L175 40"/>
-  <path fill="url(#${id})" d="M51 81C110 6 213 12 228 78C214 147 115 155 51 81"/>
+  <path fill="url(#fin)" d="M51 81C110 6 213 12 228 78C214 147 115 155 51 81"/>
   <path fill="#ffe368" d="M143 91Q101 77 88 126Q133 132 143 91"/>
   <circle cx="186" cy="67" r="26" fill="ivory"/><circle cx="191" cy="67" r="20" fill="#24204d"/>
   <circle cx="198" cy="60" r="7" fill="white"/><circle cx="184" cy="74" r="3" fill="white"/>
@@ -25,13 +26,14 @@ const portrait = (id: string) => `<svg viewBox="0 0 240 160" aria-hidden="true">
 document.title = 'Galactiquarium · Galaxy Grown';
 app.innerHTML = `<section id="start">
   ${surfaceNavigation('Galactiquarium')}
-  <main><div id="cover">${portrait('fin')}</div><article>
+  <main><div id="cover">${portrait}</div><article>
   <small>✦ &nbsp; ${level.name}</small><h1>Galacti<span>quarium</span></h1>
   <p>${help}</p>
   <button id="startRun" class="primary">Start aquarium</button>
   ${back}</article></main></section>
   <main id="game" hidden>
     <header><strong>✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
+      <button id="mute" aria-label="Mute aquarium audio" aria-pressed="false">Mute</button>
       <button id="pause">Ⅱ &nbsp;Pause</button></header>
     <div id="ocean"><div id="tank" tabindex="0" role="application" aria-label="Aquarium. Use arrows then Space to feed or collect. P pauses.">
       <div id="canvas"></div><div id="marks"></div><i hidden class="cursor"></i>
@@ -46,6 +48,13 @@ app.innerHTML = `<section id="start">
   <dialog></dialog>`;
 get('cover').prepend(reef());
 const modal = app.querySelector('dialog')!;
+const audio = soundtrack(level.track);
+get('mute').onclick = () => {
+  const muted = audio.toggle();
+  get('mute').setAttribute('aria-pressed', String(muted));
+  label('mute', muted ? 'Unmute' : 'Mute');
+};
+let meals = 0;
 let state: Aquarium;
 let runtime: ReturnType<typeof mount> | undefined;
 let generation = 0;
@@ -85,6 +94,10 @@ function label(id: string, text: string) {
 function update() {
   if (state.status === 'paused') return pause();
   if (state.status !== 'running') return result();
+  while (meals < state.meals) {
+    meals++;
+    audio.cue('eat');
+  }
   draw();
   const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.enhanced].join();
   if (get('shop').dataset.snapshot !== snapshot) {
@@ -128,6 +141,7 @@ function pause() {
   if (!runtime || modal.open) return;
   state.status = 'paused';
   runtime.stop();
+  audio.pause();
   clear();
   dialog('Aquarium paused', help + ' Enhanced food doubles nutrition. Use arrows or WASD and Space to play by keyboard.',
     'Resume', () => {
@@ -135,11 +149,13 @@ function pause() {
       modal.close();
       state.status = 'running';
       field.focus();
+      audio.resume();
       runtime?.play();
     }, true);
 }
 function dispose() {
   generation++;
+  audio.close();
   listeners?.abort();
   runtime?.dispose();
   runtime = undefined;
@@ -148,13 +164,21 @@ function dispose() {
   field.querySelector<HTMLElement>('.cursor')!.hidden = true;
 }
 function result() {
-  dispose();
   const won = state.status === 'won';
+  let photo: HTMLCanvasElement | undefined;
+  if (won) {
+    try { photo = runtime?.photograph(); } catch { /* Preserve victory if WebGL drops. */ }
+    label('cash', '◆ ' + state.credits);
+    label('progress', '3/3 parts · Nova activated');
+    get('assembly').lastElementChild?.classList.add('built');
+  }
+  dispose();
   dialog(won ? 'Nova activated!' : 'Reef out of supplies',
-    (won ? `<span class="egg" aria-label="A mystery hatchling">${portrait('hatch-fin')}</span>Something is stirring inside…`
+    (won ? 'Something is stirring inside…'
       : 'There is no way to raise another adult with the remaining food and credits. Keep a feeding reserve next time.')
       + `<br>${state.raised} adults raised · ◆ ${state.collected} collected · ${Math.floor(state.time / 60)}m ${Math.floor(state.time % 60)}s`,
     'Play again', () => start());
+  if (photo) modal.querySelector('h2')!.after(photo);
 }
 async function start(recover = false) {
   dispose();
@@ -165,6 +189,8 @@ async function start(recover = false) {
   get('game').inert = true;
   delete get('shop').dataset.snapshot;
   if (!recover) state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0]);
+  meals = state.meals;
+  if (!recover) audio.resume();
   state.status = 'paused';
   label('feedback', 'Opening aquarium…');
   function failed() {
@@ -180,7 +206,9 @@ async function start(recover = false) {
     runtime = mount(get('canvas'), state, update, failed);
     listeners = new AbortController();
     clear = controls(field, (p, radius) => {
+      const before = state.food.length;
       say(interact(state, p, radius));
+      if (state.food.length > before) audio.cue('drop');
       update();
     }, listeners.signal);
     get('game').inert = false;

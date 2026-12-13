@@ -7,12 +7,15 @@ import type { SpaceViewport } from '../game/three/viewport';
 import { tank } from './definitions';
 import { school } from './creatures';
 import type { Aquarium } from './rules';
+import { incubator } from './incubator';
 import { reef } from './reef';
 
 export function scene(view: SpaceViewport) {
   const camera = new OrthographicCamera(0, tank.width, tank.height, 0, 1, 1000);
   camera.position.z = 500;
-  const texture = view.own(new CanvasTexture(reef()));
+  const background = reef();
+  const texture = view.own(new CanvasTexture(background));
+  let installed = 0;
   texture.colorSpace = SRGBColorSpace;
   view.scene.background = texture;
   const sun = new DirectionalLight(0xfff7e5, 2.1);
@@ -53,11 +56,16 @@ export function scene(view: SpaceViewport) {
     crystals.setMatrixAt(i, obj.matrix);
   }
   return (s: Aquarium, ms: number) => {
+    // Parts are permanent within a run. Rebuild layers in order after context loss.
+    while (installed < s.parts) {
+      incubator(background.getContext('2d')!, ++installed);
+      texture.needsUpdate = true;
+    }
     const t = s.time;
     while (fish.length < s.fish.length) fish.push(spawn());
     fish.forEach((model, i) => {
       model.root.visible = !!s.fish[i];
-      if (s.fish[i]) model.pose(s.fish[i], t);
+      if (s.fish[i]) model.pose(s.fish[i]);
     });
     for (let i = 0; i < leaves.count; i++) {
       const h = 12 + i * 71 % 37, x = 16 + i * 43 % 243;
