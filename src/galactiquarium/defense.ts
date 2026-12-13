@@ -1,4 +1,4 @@
-import { invasion, tank } from './definitions';
+import { invasion } from './definitions';
 import { clamp, type Aquarium, type Point } from './rules';
 
 type Mark = (index: number, p: Point, kind: string, text: string) => HTMLElement;
@@ -17,12 +17,13 @@ export function defense(s: Aquarium, mark: Mark, i: number) {
     const hp = mark(i++, { x: e.x, y: Math.max(16, e.y - 66) }, 'health', '');
     hp.style.setProperty('--hp', e.hp / invasion.health * 100 + '%');
   }
-  if (s.shot && s.shot.until > s.time) {
-    const dx = s.shot.x - tank.width / 2, dy = s.shot.y - tank.height;
-    const beam = mark(i++, { x: tank.width / 2, y: tank.height }, 'beam', '');
-    beam.style.setProperty('--angle', Math.atan2(dy, dx) + 'rad');
-    beam.style.setProperty('--length', Math.hypot(dx, dy) / tank.width * 100 + '%');
-    mark(i++, s.shot, 'spark', '✦');
+  if (s.shot) {
+    const age = (s.time - s.shot.at) / (s.shot.hit ? 0.21 : 0.14);
+    if (age < 1) {
+      const burst = mark(i++, s.shot, s.shot.hit ? 'plasma hit' : 'plasma miss', '');
+      burst.style.setProperty('--bloom', String(0.55 + age * 0.9));
+      burst.style.setProperty('--fade', String((1 - age) ** 0.7));
+    }
   }
   for (const b of s.bursts) {
     const age = 1 - (b.until - s.time) / 0.8;

@@ -1,7 +1,7 @@
 import { surfaceNavigation } from '../site-navigation';
 import { defense } from './defense';
 import { invasion, guppy, level, pellet, shop, tank } from './definitions';
-import { buy, createAquarium, defend, interact, offer, ready, type Aquarium, type Point } from './rules';
+import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
 import { reef } from './reef';
@@ -11,7 +11,7 @@ import './aquarium.css';
 const app = document.querySelector<HTMLElement>('#app')!;
 const get = (id: string) => document.getElementById(id)!;
 const back = '<a class="back" href="./#/games">Back to Games</a>';
-const help = `Feed fish with ••• bubbles before they turn green. Collect stars, raise four adults and build the Nova Incubator. Hold on the Snapper to defend your reef.`;
+const help = `Feed your fish regularly. Pale green fish with drooping fins need food now. Collect stars, raise four adults and build the Nova Incubator. Hold on the Snapper to defend your reef.`;
 const portrait = `<svg viewBox="0 0 240 160" aria-hidden="true">
   <defs><linearGradient id="fin" x2="0" y2="1"><stop stop-color="#ff4286"/><stop offset=".56" stop-color="#ff9a3e"/><stop offset="1" stop-color="#fff7cb"/></linearGradient></defs>
   <path fill="#ff5385" d="M82 84Q28 22 6 27Q3 60 29 80Q5 111 10 137Q45 129 82 84M102 42Q96 18 113 5L175 40"/>
@@ -59,7 +59,6 @@ let meals = 0;
 let combat = false;
 let warning = false;
 let shot: Aquarium['shot'];
-let hp = invasion.health;
 let state: Aquarium;
 let runtime: ReturnType<typeof mount> | undefined;
 let generation = 0;
@@ -81,10 +80,6 @@ function mark(index: number, p: Point, kind: string, text: string) {
 }
 function draw() {
   let i = 0;
-  for (const f of state.fish) {
-    if (!state.enemy && ready(f) && f.hunger < guppy.warning)
-      mark(i++, { x: f.x, y: f.y - 42 }, 'meal', '•••');
-  }
   for (const d of state.food) mark(i++, d, 'pellet', '');
   for (const d of state.stars) mark(i++, d, d.life < 3 ? 'coin fading' : 'coin', '★');
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
@@ -109,10 +104,11 @@ function update() {
   const enemy = state.enemy;
   if (state.shot !== shot) {
     shot = state.shot;
-    audio.cue('laser');
-    if (!enemy || enemy.hp < hp) audio.cue('hit');
+    if (shot) {
+      audio.cue('plasma');
+      if (shot.hit) audio.cue('hit');
+    }
   }
-  hp = enemy?.hp ?? invasion.health;
   if (combat !== !!enemy) {
     combat = !!enemy;
     clear();
@@ -129,7 +125,10 @@ function update() {
     warning = state.arrival !== undefined;
     get('alert').hidden = !warning;
     field.classList.toggle('warning', warning);
-    if (warning) audio.cue('alert');
+    if (warning) {
+      audio.prepareCombat();
+      audio.cue('alert');
+    }
   }
   if (state.arrival !== undefined)
     label('alert', 'Void Snapper in ' + Math.ceil(state.arrival - state.time) + 's');
@@ -261,7 +260,7 @@ async function start(recover = false) {
     });
     get('game').inert = false;
     state.status = 'running';
-    say(recover ? 'Aquarium restored' : 'Tap near a fish with a ••• bubble');
+    say(recover ? 'Aquarium restored' : 'Tap near a fish to drop food');
     update();
     field.focus({ preventScroll: true });
     if (document.hidden || recover) pause();

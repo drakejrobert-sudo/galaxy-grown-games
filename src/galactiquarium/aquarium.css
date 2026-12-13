@@ -42,7 +42,6 @@ footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px;
 #canvas,#marks { position:absolute; inset:0; pointer-events:none }
 #marks i,.cursor { position:absolute; transform:translate(-50%,-50%); font-style:normal; pointer-events:none; text-align:center; font-weight:900 }
 .cursor { width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px #151542 }
-.meal { font-size:clamp(12px,1.8cqw,19px); border-radius:16px; color:#32204c; padding:0 .42em; background:#fff1ed; box-shadow:0 2px 4px #14113766 }
 .pellet { width:max(10px,1.9cqw); aspect-ratio:1; border-radius:50%; background:#ff478f; border:2px solid #ffeddb; box-shadow:0 0 10px #ff7ed3 }
 .coin { font-size:clamp(25px,5cqw,56px); color:#fff399; -webkit-text-stroke:1px #ffae19; text-shadow:0 3px #db7425,0 0 10px orange,0 0 20px #ffba20; line-height:1 }
 .fading { opacity:.65 }
@@ -157,7 +156,22 @@ dialog:has(canvas) p { margin:6px 0 }
 .prey { width:13%; aspect-ratio:1; border-radius:50%; background:conic-gradient(#ffef84 var(--arc),#ff4065 0);
   mask:radial-gradient(closest-side,transparent calc(100% - 4px),black calc(100% - 3px)) }
 .health { width:14%; height:9px; border:2px solid #170d36; border-radius:8px; background:linear-gradient(90deg,#dbff61 var(--hp),#48134d 0) }
-#marks .beam { transform-origin:left center; transform:rotate(var(--angle)); width:var(--length); height:3px; background:white; box-shadow:0 0 6px 2px cyan }
-.spark,.victory,.eaten { font-size:clamp(17px,4cqw,34px); opacity:var(--fade,1); color:#fff; text-shadow:0 0 8px #09ffff }
+#marks .plasma {
+  width:clamp(18px,5cqw,44px); aspect-ratio:1; border-radius:50%;
+  transform:translate(-50%,-50%) scale(var(--bloom)); opacity:var(--fade);
+}
+#marks .plasma.miss {
+  background:radial-gradient(circle,#e8ffff 0 8%,#6dfff9bd 22%,#52dfff4d 47%,transparent 71%);
+}
+#marks .plasma.hit {
+  width:clamp(29px,8cqw,66px);
+  background:
+    radial-gradient(circle,#fff 0 10%,#ffd577 24%,transparent 55%),
+    radial-gradient(circle,transparent 34%,#fff3a6 42%,#ff885b 49%,transparent 68%);
+}
+@media(prefers-reduced-motion:reduce) {
+  #marks .plasma { transform:translate(-50%,-50%) }
+}
+.victory,.eaten { font-size:clamp(17px,4cqw,34px); opacity:var(--fade,1); color:#fff; text-shadow:0 0 8px #09ffff }
 .victory:nth-child(odd) { color:#ff89cb }
 .victory:nth-child(3n) { color:#ffdc55 }

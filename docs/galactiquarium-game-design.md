@@ -4,7 +4,7 @@ A free, single-player aquarium game for short, repeatable sessions. Start with t
 
 ## Starlight Reef
 
-The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Pellets are small and pink, income is a golden star, and a hungry fish asks for food with a symbol. Movement, shape and text supplement color.
+The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Pellets are small and pink, income is a golden star, and a fish that urgently needs food turns pale green and droops its fins. Movement, shape and text supplement color.
 
 Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run.
 
@@ -21,13 +21,13 @@ Count each adult once even if it later dies. A mature fish earns roughly two cre
 
 ## Defend the Reef · Phase 2A
 
-The initial feeding bubbles appear at nine hunger seconds. At 30 seconds the guppy goes pale green, droops its fins and slows its tail beat. Actual swimming speed stays unchanged. A bite at the 60-second limit saves it. A starved guppy immediately leaves the school and rolls belly-up with X eyes for two seconds. Loss presentation waits for the farewell. An eaten fish disappears in bubbles instead.
+Fish seek pellets from nine hunger seconds, without an overhead indicator. At 30 seconds the guppy goes pale green, droops its fins and slows its tail beat. Actual swimming speed stays unchanged. A bite at the 60-second limit saves it. A starved guppy immediately leaves the school and rolls belly-up with X eyes for two seconds. Loss presentation waits for the farewell. An eaten fish disappears in bubbles instead.
 
 Invasions default on. The Peaceful switch lasts through restart. The following values are provisional. Wait at least 90 seconds from launch or the previous encounter's end and require a living adult. Warn for five seconds while the tank runs normally. The Void Snapper enters opposite the oldest surviving fish. A ring and countdown mark its prey. It can bite after six seconds and every five seconds thereafter. It needs to close the distance to bite, withdraws after 25 seconds or an empty tank, and takes eight hits to defeat. A lethal shot on the bite tick saves the prey.
 
 During combat only swimming, combat and visual effects continue. Aim directly with mouse or touch and hold or drag to sustain fire. Use arrows or WASD with Space or Enter for keyboard play. Shots share a 0.2-second cooldown, cost nothing and grant no currency. Hunger, drops, pellets and shopping resume on exit. The existing recovery budget still decides defeat.
 
-The original procedural Snapper uses the same orthographic view as the school. The warning plays a three-pulse cue. On entry the reef score crossfades to **Riptide**, an original eight-bar 144 BPM loop with synthesized percussion, pulsing bass and a descending answer. On exit the reef track returns. Alert, laser, impact and victory cues use original oscillator envelopes. Mute and pause affect the entire mix. Only explicit Unmute requests a playback audio session where supported. On iPhone test Silent Mode both ways, including a fresh visit.
+The original procedural Snapper uses the same orthographic view as the school. The warning plays a three-pulse cue. On entry the reef score crossfades to **Riptide**, an original eight-bar 144 BPM loop with four-on-the-floor kick, snare and hats, a gated bass riff and a sharper lead. On exit the reef track returns. Shots bloom where the player aims: cool cyan for a miss, and a larger warm ring for a hit. Alert, plasma, impact and victory cues use original oscillator envelopes. Mute and pause affect the entire mix. Only explicit Unmute requests a playback audio session where supported. On iPhone test Silent Mode both ways, including a fresh visit.
 
 ## Species proposals
 

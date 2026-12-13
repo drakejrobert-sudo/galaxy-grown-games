@@ -15,7 +15,7 @@ export type Aquarium = {
   meals: number; collected: number; enhanced: boolean; parts: number;
   status: 'running' | 'paused' | 'won' | 'lost';
   nextWarning: number; arrival?: number; enemy?: Snapper;
-  shot?: Point & { until: number };
+  shot?: Point & { at: number; hit: boolean };
   bursts: (Point & { until: number; kind: 'eaten' | 'victory' })[];
   farewells: { fish: Fish; until: number }[];
   ending: boolean;
@@ -210,8 +210,9 @@ export function defend(s: Aquarium, aim?: Point, radius = 0) {
   e.held = { x: aim.x, y: aim.y, radius };
   if (s.time + 1e-9 < e.fireAt) return;
   e.fireAt = s.time + invasion.cooldown;
-  s.shot = { x: aim.x, y: aim.y, until: s.time + 0.13 };
-  if (distance(e, aim) > Math.max(invasion.radius, radius)) return;
+  const hit = distance(e, aim) <= Math.max(invasion.radius, radius);
+  s.shot = { x: aim.x, y: aim.y, at: s.time, hit };
+  if (!hit) return;
   e.hitAt = s.time;
   if (--e.hp === 0) {
     s.bursts.push({ x: e.x, y: e.y, until: s.time + 0.8, kind: 'victory' });

@@ -27,7 +27,7 @@ Apple M5, Chrome 158 with Metal, initial two-fish scene, 360 animation intervals
 
 ## Owner checks
 
-Record revision, hardware, OS, orientation and controls in #155. Time first adult and first win without assistance. Try missing stars and overspending. Check the food bubbles, urgency cue, upgrade value and whether raising four adults feels rewarding. Rotate while playing, switch apps and resume. Assess a crowded tank on iPhone and iPad Safari. Keep balance provisional until these runs.
+Record revision, hardware, OS, orientation and controls in #155. Time first adult and first win without assistance. Try missing stars and overspending. Check the pale-green and drooping-fin urgency cue, upgrade value and whether raising four adults feels rewarding. Rotate while playing, switch apps and resume. Assess a crowded tank on iPhone and iPad Safari. Keep balance provisional until these runs.
 
 ## Starlight Reef polish follow-up
 
@@ -46,3 +46,10 @@ Based on main 5f713a7. Run the checks above and `node scripts/browser-reef-defen
 - Chrome 158 passed navigation, lazy loading, feeding, mute, pause, rotation, retry, WebGL recovery and unavailable fallback at desktop 1180×800 and emulated touch 320×568, 390×844, 844×390 and 568×320 on both builds.
 - The accelerated check passed at 1180×800, 390×844 and 568×320 on both builds. It covered the warning, free miss, disabled shop, successful mouse hold or touch taps, two loop durations, mute and pause during combat, battle loop ending, sickness and last-school farewell. A separate five-second real-time Peaceful sample on the Sites build at emulated 390×844 recorded 301 frame callbacks, median and p95 16.7 ms. This is a short desktop sample.
 - Physical iPhone and iPad Safari, sustained pacing, human listening, actual reaction time, a full real-time playthrough and balance remain open in #155 and #156. Compare Peaceful with invasions. Check Silent Mode on and off on a fresh visit, then Mute, Unmute, pause and resume. Check the transition from Window Seat to Riptide and back on defeat of the Snapper and on retreat.
+
+### Phase 2A polish on top of v35 (local only)
+
+- Removed the overhead hunger dots. The urgent green tint, drooping fins and hunger timings are unchanged. Feed by watching the fish or dropping a pellet within the tank; the browser checks no longer rely on a marker to find a feeding point.
+- Plasma feedback is centered on the aim point, with a short cyan miss and a warmer hit ring. Tap, held fire, the shared cooldown, free misses and invasion behavior are unchanged.
+- Riptide retains its 144 BPM loop and adds a stronger kick, snare and hats, a gated bass riff and a sharper lead. The warning gives synthesis a head start. The calm track still returns after combat.
+- Owner check: compare the pre-fight and combat mix on iPhone Safari (including Mute, Unmute and Silent Mode), and check shot readability in both orientations. Snapper animation and contact-based pursuit are separate refinements and are not included here.

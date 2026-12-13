@@ -45,12 +45,14 @@ fs.mkdirSync(out, { recursive: true });
       };
       await speed(150);
       const start = Date.now();
+      let feedAfter = start;
       while (!(await page.isVisible('#alert'))) {
         assert.ok(Date.now() - start < 60000, 'warning after adulthood');
-        if (await page.isVisible('.meal:visible') && !(await page.isVisible('.pellet:visible')))
-          await point(...await center('.meal', 42));
-        else if (await page.isVisible('.coin:visible')) await point(...await center('.coin', 0));
-        else await page.waitForTimeout(40);
+        if (await page.isVisible('.coin:visible')) await point(...await center('.coin', 0));
+        else if (Date.now() >= feedAfter && !(await page.isVisible('.pellet:visible'))) {
+          await point(r.x + r.width / 2, r.y + r.height * 0.74);
+          feedAfter = Date.now() + 700;
+        } else await page.waitForTimeout(40);
       }
       await speed(0);
       await snap('warning');
@@ -62,6 +64,13 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(() => window.scores.length === 2);
       const durations = await page.evaluate(() => window.scores.map(source => source.buffer.duration));
       assert.ok(Math.abs(durations[0] - 2 * durations[1]) < 0.01);
+      const [rms, peak] = await page.evaluate(() => {
+        const samples = window.scores[1].buffer.getChannelData(0);
+        let power = 0, peak = 0;
+        for (const v of samples) { power += v * v; peak = Math.max(peak, Math.abs(v)); }
+        return [Math.sqrt(power / samples.length), peak];
+      });
+      assert.ok(rms > 0.05 && peak <= 0.721, 'battle track is audible and has headroom');
       await click('#mute');
       await page.waitForFunction(() => window.scores[1].context.state === 'suspended');
       await click('#mute');
@@ -69,6 +78,10 @@ fs.mkdirSync(out, { recursive: true });
       assert.ok(await page.isDisabled('#fish'));
       const cash = await page.textContent('#cash');
       await point(r.x + r.width / 2, r.y + 10);
+      const miss = await center('.plasma.miss', 0);
+      assert.ok(Math.abs(miss[0] - r.x - r.width / 2) < 2 && Math.abs(miss[1] - r.y - 10) < 2);
+      assert.equal(await page.locator('#marks .beam').count(), 0);
+      await snap('plasma-miss');
       assert.equal(await page.textContent('#cash'), cash);
       await click('#pause');
       await page.waitForFunction(() => window.scores[1].context.state === 'suspended');
@@ -78,6 +91,15 @@ fs.mkdirSync(out, { recursive: true });
         await page.keyboard.press('Space');
         assert.equal(await page.textContent('#cash'), cash);
       }
+      await speed(20);
+      await page.waitForFunction(() => !document.querySelector('.plasma:not([hidden])'));
+      await page.waitForTimeout(280);
+      await speed(0);
+      const aim = await center('.health', 66);
+      await point(...aim);
+      const impact = await center('.plasma.hit', 0);
+      assert.ok(Math.hypot(impact[0] - aim[0], impact[1] - aim[1]) < 3);
+      await snap('plasma-hit');
       await speed(20);
       for (let i = 0; i < 40 && await page.isVisible('.health'); i++) {
         const xy = await center('.health', 66);
@@ -103,6 +125,7 @@ fs.mkdirSync(out, { recursive: true });
       await speed(200);
       await page.waitForFunction(() => document.querySelector('#feedback').textContent.includes('pale'));
       await page.waitForTimeout(1100);
+      assert.equal(await page.locator('#marks .meal').count(), 0);
       await snap('sick');
       await page.waitForFunction(() => document.querySelector('#count').textContent === '0 fish');
       await speed(0);

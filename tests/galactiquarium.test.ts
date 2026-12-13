@@ -261,11 +261,16 @@ test('defense freezes economy and hunger, misses are free and held shots share a
   buy(s, 'fish');
   interact(s, e, 30);
   defend(s, { x: 400, y: 0 });
+  const missed = s.shot;
+  assert.deepEqual(missed, { x: 400, y: 0, at: s.time, hit: false });
   defend(s, e);
+  assert.equal(s.shot, missed, 'changing aim during cooldown does not emit a burst');
   advance(s, invasion.cooldown - step);
   assert.equal(e.hp, 8);
   tick(s);
   assert.equal(e.hp, 7);
+  assert.equal(s.shot?.hit, true);
+  assert.equal(s.shot?.at, s.time);
   defend(s);
   advance(s, 2);
   assert.equal(e.hp, 7);
@@ -286,6 +291,7 @@ test('a lethal held shot wins the bite tie, then a full calm interval precedes t
   assert.equal(s.enemy, undefined);
   assert.equal(s.fish.length, 2);
   assert.equal(s.bursts[0].kind, 'victory');
+  assert.equal(s.shot?.hit, true, 'the last hit is still recorded after the Snapper leaves');
   for (const f of s.fish) f.hunger = -40;
   advance(s, 90 - step);
   assert.equal(s.arrival, undefined);
