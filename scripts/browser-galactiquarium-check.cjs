@@ -1,0 +1,148 @@
+// Optional Playwright check. FULL_RUN=1 plays to victory in real time without private state.
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const base = process.env.BASE_URL || 'http://127.0.0.1:5187/galaxy-grown-games/';
+const out = process.env.QA_OUTPUT || fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'reef-'));
+fs.mkdirSync(out, { recursive: true });
+
+async function play(page, snap) {
+  const start = Date.now();
+  let next = 60;
+  while (Date.now() - start < 720000) {
+    const info = await page.evaluate(() => {
+      const position = el => {
+        const box = el.getBoundingClientRect();
+        return [box.x + box.width / 2, box.y + box.height / 2];
+      };
+      const find = selector => [...document.querySelectorAll(selector + ':not([hidden])')].map(position);
+      return {
+        title: document.querySelector('dialog[open] h2')?.textContent,
+        balance: Number(document.querySelector('#cash').textContent.split(' ')[1]),
+        count: parseInt(document.querySelector('#count').textContent),
+        coins: find('.coin'), hungry: [...find('.urgent'), ...find('.meal')],
+        pellet: find('.pellet').length, progress: document.querySelector('#progress').textContent,
+        part: !document.querySelector('#part').disabled, upgrade: !document.querySelector('#food').disabled,
+      };
+    });
+    if (info.title === 'Aquarium paused') { await page.click('#continue'); continue; }
+    if (info.title) {
+      console.log(await page.locator('dialog').innerText());
+      assert.equal(info.title, 'Nova activated!');
+      await snap('victory');
+      return;
+    }
+    if ((Date.now() - start) / 1000 >= next) {
+      console.log(next, info.progress, info.balance);
+      await snap('reef-' + next);
+      next += 60;
+    }
+    if (info.coins.length) await page.mouse.click(...info.coins[0]);
+    else if (info.hungry.length && !info.pellet) await page.mouse.click(...info.hungry[0]);
+    else if (info.count < 4 && info.balance >= 150) await page.click('#fish');
+    else if (info.upgrade && info.balance >= 300) await page.click('#food');
+    else if (info.part) await page.click('#part');
+    await page.waitForTimeout(350);
+  }
+  assert.fail('Timed out waiting for victory');
+}
+
+(async () => {
+  const browser = await chromium.launch({ channel: process.env.CHROME_CHANNEL, args: ['--enable-gpu'] });
+  const errors = [];
+  try {
+    for (const [width, height] of [[1180,800], [320,568], [390,844], [844,390], [568,320]]) {
+      const touch = width < 1000;
+      const page = await browser.newPage({ viewport: { width, height }, hasTouch: touch, isMobile: touch });
+      page.setDefaultTimeout(8000);
+      page.on('pageerror', err => errors.push(err.message));
+      page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+      await page.route('**/favicon.ico', route => route.fulfill({ status: 204 }));
+      const click = selector => touch ? page.tap(selector) : page.click(selector);
+      const snap = async name => {
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: path.join(out, name + '.png') });
+      };
+      await page.goto(base + '#/games');
+      await click('a[href$="/galactiquarium"]');
+      await page.waitForSelector('#startRun');
+      const resources = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
+      assert.ok(!(await resources()).some(url => /three|runtime-|viewport-/.test(url)));
+      await snap('start-' + width);
+      assert.ok(await page.evaluate(() => document.querySelector('#startRun').getBoundingClientRect().bottom <= innerHeight));
+      await click('#startRun');
+      await page.waitForSelector('#canvas canvas');
+      assert.ok((await resources()).some(url => /viewport[.-]/.test(url)));
+      await page.waitForTimeout(900);
+      if (await page.isVisible('#continue')) await click('#continue');
+      await snap('play-' + width);
+      assert.equal(await page.locator('#count').textContent(), '2 fish');
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth && document.body.scrollHeight <= innerHeight));
+      if (process.env.FULL_RUN && !touch) {
+        await play(page, snap);
+        await click('#continue');
+        await page.waitForSelector('#canvas canvas');
+      }
+      const r = await page.locator('#tank').boundingBox();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      if (touch) await page.touchscreen.tap(x, y);
+      else await page.mouse.click(x, y);
+      assert.equal(await page.locator('#cash').textContent(), '◆ 195');
+      if (!touch) {
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Space');
+        assert.equal(await page.locator('#cash').textContent(), '◆ 190');
+        await page.keyboard.press('p');
+      } else await click('#pause');
+      await click('#continue');
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+      await page.waitForSelector('#restart');
+      await click('#continue');
+      await page.setViewportSize({ width: height, height: width });
+      await click('#pause');
+      await click('#restart');
+      await page.waitForSelector('#canvas canvas');
+      assert.equal(await page.locator('#canvas canvas').count(), 1);
+      await click('#fish');
+      await click('#fish');
+      await page.waitForSelector('dialog[open]');
+      assert.match(await page.locator('dialog').innerText(), /out of supplies/);
+      assert.equal(await page.locator('#canvas canvas').count(), 0);
+      await snap('defeat-' + width);
+      await click('#continue');
+      await page.waitForSelector('#canvas canvas');
+      await page.evaluate(() => document.querySelector('#canvas canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+      await page.waitForSelector('dialog[open]');
+      assert.match(await page.locator('dialog').innerText(), /interrupted/);
+      await click('#continue');
+      await page.waitForSelector('#restart');
+      await click('#continue');
+      await click('#pause');
+      await click('dialog a');
+      await page.waitForSelector('.games-directory');
+      await click('a[href$="/galactiquarium"]');
+      await click('#startRun');
+      await page.waitForSelector('#canvas canvas');
+      assert.equal(await page.locator('#canvas canvas').count(), 1);
+      console.log(width, 'passed');
+      await page.close();
+    }
+    assert.deepEqual(errors, []);
+    const unavailable = await browser.newPage();
+    await unavailable.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+        return kind === 'webgl2' ? null : original.call(this, kind, ...args);
+      };
+    });
+    await unavailable.goto(base + '#/games/galactiquarium');
+    await unavailable.click('#startRun');
+    await unavailable.waitForSelector('dialog[open]');
+    assert.match(await unavailable.locator('dialog').innerText(), /WebGL 2/);
+    await unavailable.click('dialog a');
+    await unavailable.waitForSelector('.games-directory');
+    await unavailable.close();
+    console.log('WebGL unavailable fallback passed');
+  } finally { await browser.close(); }
+})().catch(err => { console.error(err); process.exitCode = 1; });

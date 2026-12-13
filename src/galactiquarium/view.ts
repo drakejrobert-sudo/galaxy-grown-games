@@ -1,0 +1,211 @@
+import { surfaceNavigation } from '../site-navigation';
+import { guppy, level, pellet, shop, tank } from './definitions';
+import { buy, createAquarium, interact, offer, ready, type Aquarium, type Point } from './rules';
+import { controls } from './input';
+import { reef } from './reef';
+import type { mount } from './runtime';
+import './aquarium.css';
+
+const app = document.querySelector<HTMLElement>('#app')!;
+const get = (id: string) => document.getElementById(id)!;
+const back = '<a class="back" href="./#/games">Back to Games</a>';
+const help = `Drop pink food (◆ ${pellet.price}) near fish asking for a meal. Five bites grow a baby into an adult.
+Tap gold stars for credits. Raise four adults and buy all three Nova Incubator parts.`;
+const portrait = (id: string) => `<svg viewBox="0 0 240 160" aria-hidden="true">
+  <defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#ff4286"/><stop offset=".56" stop-color="#ff9a3e"/><stop offset="1" stop-color="#fff7cb"/></linearGradient></defs>
+  <path fill="#ff5385" d="M82 84Q28 22 6 27Q3 60 29 80Q5 111 10 137Q45 129 82 84M102 42Q96 18 113 5L175 40"/>
+  <path fill="url(#${id})" d="M51 81C110 6 213 12 228 78C214 147 115 155 51 81"/>
+  <path fill="#ffe368" d="M143 91Q101 77 88 126Q133 132 143 91"/>
+  <circle cx="186" cy="67" r="26" fill="ivory"/><circle cx="191" cy="67" r="20" fill="#24204d"/>
+  <circle cx="198" cy="60" r="7" fill="white"/><circle cx="184" cy="74" r="3" fill="white"/>
+  <path d="M202 94Q211 102 218 91" stroke="#532452" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path fill="#8cfff5" d="M123 41L128 58L144 62L128 67L123 84L118 67L102 62L118 58Z"/>
+  <circle cx="90" cy="79" r="5" fill="ivory"/><circle cx="147" cy="46" r="4" fill="ivory"/>
+</svg>`;
+document.title = 'Galactiquarium · Galaxy Grown';
+app.innerHTML = `<section id="start">
+  ${surfaceNavigation('Galactiquarium')}
+  <main><div id="cover">${portrait('fin')}</div><article>
+  <small>✦ &nbsp; ${level.name}</small><h1>Galacti<span>quarium</span></h1>
+  <p>${help}</p>
+  <button id="startRun" class="primary">Start aquarium</button>
+  ${back}</article></main></section>
+  <main id="game" hidden>
+    <header><strong>✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
+      <button id="pause">Ⅱ &nbsp;Pause</button></header>
+    <div id="ocean"><div id="tank" tabindex="0" role="application" aria-label="Aquarium. Use arrows then Space to feed or collect. P pauses.">
+      <div id="canvas"></div><div id="marks"></div><i hidden class="cursor"></i>
+    </div></div>
+    <aside><div id="goal"><small>Nova Incubator</small>
+      <div id="assembly" aria-hidden="true"><i>✧</i><i>◈</i><i>✦</i></div>
+      <div id="progress"></div></div>
+      <div id="shop">${shop.map(item => `<button id="${item.id}"></button>`).join('')}</div>
+    </aside>
+    <footer role="status" id="feedback"></footer>
+  </main>
+  <dialog></dialog>`;
+get('cover').prepend(reef());
+const modal = app.querySelector('dialog')!;
+let state: Aquarium;
+let runtime: ReturnType<typeof mount> | undefined;
+let generation = 0;
+let feedbackUntil = 0;
+let listeners: AbortController | undefined;
+let clear = () => {};
+const field = get('tank');
+const marks = get('marks');
+const overlay: HTMLElement[] = [];
+function mark(index: number, p: Point, kind: string, text: string) {
+  if (!overlay[index]) overlay.push(marks.appendChild(document.createElement('i')));
+  const el = overlay[index];
+  el.className = kind;
+  if (el.textContent !== text) el.textContent = text;
+  el.style.left = p.x / tank.width * 100 + '%';
+  el.style.top = p.y / tank.height * 100 + '%';
+  el.hidden = false;
+}
+function draw() {
+  let i = 0;
+  for (const f of state.fish) {
+    if (ready(f)) mark(i++, { x: f.x, y: f.y - 42 }, f.hunger >= guppy.warning ? 'urgent' : 'meal', f.hunger >= guppy.warning ? '!' : '•••');
+  }
+  for (const d of state.food) mark(i++, d, 'pellet', '');
+  for (const d of state.stars) mark(i++, d, d.life < 3 ? 'coin fading' : 'coin', '★');
+  for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
+  for (; i < overlay.length; i++) overlay[i].hidden = true;
+}
+function say(text: string) {
+  if (!text) return;
+  get('feedback').textContent = text;
+  feedbackUntil = state.time + 2;
+}
+function label(id: string, text: string) {
+  if (get(id).textContent !== text) get(id).textContent = text;
+}
+function update() {
+  if (state.status === 'paused') return pause();
+  if (state.status !== 'running') return result();
+  draw();
+  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.enhanced].join();
+  if (get('shop').dataset.snapshot !== snapshot) {
+    get('shop').dataset.snapshot = snapshot;
+    updateShop();
+  }
+  if (state.time >= feedbackUntil) {
+    label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'
+      : state.fish.some(f => f.hunger > guppy.warning) ? 'Hungry! Drop food near the !'
+      : 'Tap to feed · ◆ ' + pellet.price + '   /   Catch ★ for ◆ ' + guppy.income);
+  }
+}
+function updateShop() {
+  label('cash', '◆ ' + state.credits);
+  label('count', state.fish.length + ' fish');
+  const part = level.parts[state.parts];
+  label('progress', state.parts + '/' + level.parts.length + ' parts · ' + state.raised + ' adults' + (state.raised < part.adults ? ' · Need ' + part.adults : ' ✓'));
+  Array.from(get('assembly').children).forEach((el, i) => el.classList.toggle('built', i < state.parts));
+  for (const item of shop) {
+    const button = get(item.id) as HTMLButtonElement;
+    const { name, price, reason } = offer(state, item);
+    button.disabled = !!reason;
+    const text = reason === 'Installed' || reason === 'Tank full' ? reason : '◆ ' + price;
+    const hint = item.id === 'food' ? 'Double nutrition' : item.id === 'fish' ? 'Add a baby' : 'Build next part';
+    const html = `<span>${name}</span><em>${hint}</em><b>${text}</b>`;
+    if (button.dataset.label !== html) { button.innerHTML = html; button.dataset.label = html; }
+    button.title = reason || (item.id === 'food' ? 'Double nutrition and longer fullness' : name);
+  }
+
+}
+function dialog(title: string, message: string, action: string, onClick: () => void, retry = false) {
+  modal.innerHTML = `<small>✦ &nbsp;Starlight Reef</small><h2>${title}</h2><p>${message}</p>
+    <button class="primary" id="continue">${action}</button>
+    ${retry ? '<button id="restart">Restart</button>' : ''}${back}`;
+  get('continue').onclick = onClick;
+  if (retry) get('restart').onclick = () => start();
+  if (!modal.open) modal.showModal();
+  get('continue').focus();
+}
+function pause() {
+  if (!runtime || modal.open) return;
+  state.status = 'paused';
+  runtime.stop();
+  clear();
+  dialog('Aquarium paused', help + ' Enhanced food doubles nutrition. Use arrows or WASD and Space to play by keyboard.',
+    'Resume', () => {
+      if (document.hidden) return;
+      modal.close();
+      state.status = 'running';
+      field.focus();
+      runtime?.play();
+    }, true);
+}
+function dispose() {
+  generation++;
+  listeners?.abort();
+  runtime?.dispose();
+  runtime = undefined;
+  overlay.length = 0;
+  marks.replaceChildren();
+  field.querySelector<HTMLElement>('.cursor')!.hidden = true;
+}
+function result() {
+  dispose();
+  const won = state.status === 'won';
+  dialog(won ? 'Nova activated!' : 'Reef out of supplies',
+    (won ? `<span class="egg" aria-label="A mystery hatchling">${portrait('hatch-fin')}</span>Something is stirring inside…`
+      : 'There is no way to raise another adult with the remaining food and credits. Keep a feeding reserve next time.')
+      + `<br>${state.raised} adults raised · ◆ ${state.collected} collected · ${Math.floor(state.time / 60)}m ${Math.floor(state.time % 60)}s`,
+    'Play again', () => start());
+}
+async function start(recover = false) {
+  dispose();
+  const id = generation;
+  modal.close();
+  get('start').hidden = true;
+  get('game').hidden = false;
+  get('game').inert = true;
+  delete get('shop').dataset.snapshot;
+  if (!recover) state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0]);
+  state.status = 'paused';
+  label('feedback', 'Opening aquarium…');
+  function failed() {
+    if (id !== generation) return;
+    state.status = 'paused';
+    dispose();
+    dialog('Aquarium interrupted', 'The reef needs WebGL 2. Check graphics support or your connection. Your run is frozen.',
+      'Try again', () => start(true));
+  }
+  try {
+    const { mount } = await import('./runtime');
+    if (id !== generation) return;
+    runtime = mount(get('canvas'), state, update, failed);
+    listeners = new AbortController();
+    clear = controls(field, (p, radius) => {
+      say(interact(state, p, radius));
+      update();
+    }, listeners.signal);
+    get('game').inert = false;
+    state.status = 'running';
+    say(recover ? 'Aquarium restored' : 'Tap near a fish with a ••• bubble');
+    update();
+    field.focus({ preventScroll: true });
+    if (document.hidden || recover) pause();
+    else runtime.play();
+  } catch { failed(); }
+}
+for (const { id } of shop) get(id).onclick = () => {
+  say(buy(state, id));
+  update();
+};
+get('startRun').onclick = () => start();
+get('pause').onclick = pause;
+modal.oncancel = e => e.preventDefault();
+window.addEventListener('keydown', e => {
+  if (!runtime || e.repeat || !['Escape', 'p', 'P'].includes(e.key)) return;
+  e.preventDefault();
+  if (modal.open) get('continue').click();
+  else pause();
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+window.addEventListener('blur', pause);
+window.addEventListener('pagehide', dispose);
+window.addEventListener('pageshow', e => { if (e.persisted && state && (state.status === 'paused' || state.status === 'running')) void start(true); });

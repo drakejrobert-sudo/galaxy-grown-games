@@ -1,0 +1,82 @@
+import {
+  CanvasTexture, ConeGeometry, DirectionalLight, HemisphereLight, InstancedMesh,
+  MeshStandardMaterial, MeshBasicMaterial, Object3D, OrthographicCamera, RingGeometry,
+  SRGBColorSpace, SphereGeometry,
+} from 'three';
+import type { SpaceViewport } from '../game/three/viewport';
+import { tank } from './definitions';
+import { school } from './creatures';
+import type { Aquarium } from './rules';
+import { reef } from './reef';
+
+export function scene(view: SpaceViewport) {
+  const camera = new OrthographicCamera(0, tank.width, tank.height, 0, 1, 1000);
+  camera.position.z = 500;
+  const texture = view.own(new CanvasTexture(reef()));
+  texture.colorSpace = SRGBColorSpace;
+  view.scene.background = texture;
+  const sun = new DirectionalLight(0xfff7e5, 2.1);
+  sun.position.set(1, 3, 3);
+  view.scene.add(sun, new HemisphereLight(0xfffaff, 0xf4baff, 1.9));
+  const spawn = school(view);
+  const fish: ReturnType<typeof spawn>[] = [];
+  const obj = new Object3D();
+  function batch(geometry: ConeGeometry | RingGeometry | SphereGeometry,
+    material: MeshStandardMaterial | MeshBasicMaterial, count: number) {
+    const mesh = view.own(new InstancedMesh(view.own(geometry), view.own(material), count));
+    mesh.frustumCulled = false;
+    view.scene.add(mesh);
+    return mesh;
+  }
+  const crystals = batch(new ConeGeometry(1, 1, 5), new MeshStandardMaterial({
+    color: 0x57e4ff, emissive: 0x0c7068, flatShading: true,
+  }), 18);
+  const leaf = new SphereGeometry(1, 8, 14);
+  const pos = leaf.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i);
+    pos.setX(i, pos.getX(i) * (1 - y * y) + Math.sin(y * 3) * 0.72);
+  }
+  leaf.computeVertexNormals();
+  const leaves = batch(leaf, new MeshStandardMaterial({
+    color: 0x1b938e, emissive: 0x10184d,
+  }), 36);
+  const bubbles = batch(new RingGeometry(0.83, 1, 16),
+    new MeshBasicMaterial({ color: 0x9affff, transparent: true, opacity: 0.46 }), 48);
+  for (let i = 0; i < crystals.count; i++) {
+    const x = 18 + i * 53 % 176;
+    const h = 30 + i * 47 % 88;
+    obj.position.set(i % 2 ? x : tank.width - x, 20 + h / 2, -70);
+    obj.rotation.set(0, i * 3, Math.sin(i * 32) * 0.45);
+    obj.scale.set(h * 0.18, h, 15);
+    obj.updateMatrix();
+    crystals.setMatrixAt(i, obj.matrix);
+  }
+  return (s: Aquarium, ms: number) => {
+    const t = s.time;
+    while (fish.length < s.fish.length) fish.push(spawn());
+    fish.forEach((model, i) => {
+      model.root.visible = !!s.fish[i];
+      if (s.fish[i]) model.pose(s.fish[i], t);
+    });
+    for (let i = 0; i < leaves.count; i++) {
+      const h = 12 + i * 71 % 37, x = 16 + i * 43 % 243;
+      obj.position.set(i % 2 ? x : tank.width - x, h, -40);
+      obj.rotation.set(0, 0, Math.sin(i) * 0.8 + 0.13 * Math.sin(t * 1.5 + i));
+      obj.scale.set(9, h, 5);
+      obj.updateMatrix();
+      leaves.setMatrixAt(i, obj.matrix);
+    }
+    leaves.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < bubbles.count; i++) {
+      const y = (t * (18 + i % 14) + i * 117) % tank.height;
+      obj.position.set(20 + i * 199 % 756 + 9 * Math.sin(i + y / 40), y, -125);
+      obj.rotation.set(0, 0, 0);
+      obj.scale.setScalar(1.5 + i % 6);
+      obj.updateMatrix();
+      bubbles.setMatrixAt(i, obj.matrix);
+    }
+    bubbles.instanceMatrix.needsUpdate = true;
+    view.render(camera, ms);
+  };
+}

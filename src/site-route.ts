@@ -2,6 +2,7 @@ import { flightSeat } from './rooms/flight';
 
 export function siteRoute(hash: string, search: string, sites: boolean) {
   if (hash === '#/map' || (sites && hash.startsWith('#/map/room/'))) return 'map';
+  if (hash === '#/games/galactiquarium') return 'galactiquarium';
   if (hash === '#/games') return 'games';
   if (hash === '#/games/casino-corrupt-roulette') return 'roulette';
   if (hash === '#/games/casino-corrupt-holdem') return 'holdem';

@@ -22,6 +22,7 @@ test('explicit section links take precedence over old query parameters', () => {
     assert.equal(siteRoute('#/games/casino-corrupt-holdem', assignment, sites), 'holdem');
     assert.equal(siteRoute('#/games/casino-corrupt-blackjack', assignment, sites), 'blackjack');
     assert.equal(siteRoute('#/games/casino-coolio', assignment, sites), 'casino-coolio');
+    assert.equal(siteRoute('#/games/galactiquarium', assignment, sites), 'galactiquarium');
     assert.equal(siteRoute('#/tanks', '?situation=space-battle', sites), 'tanks');
     assert.equal(siteRoute('#/map', '', sites), 'map');
     assert.equal(siteRoute('#/rooms', assignment, sites), sites ? 'rooms' : 'home');
