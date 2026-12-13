@@ -1,9 +1,19 @@
 ---
 name: galaxy-3d-development
-description: Build or review optional Three.js games and 3D renderers in Galaxy Grown Games. Use for real perspective, depth cues, or 3D spaces. Use galaxy-game-development for Phaser modes and galaxy-map-development for the existing schematic map.
+description: Build or review Three.js games including Galactiquarium and optional 3D renderers in Galaxy Grown Games. Use for real perspective, depth cues, or 3D spaces. Use galaxy-game-development for Phaser modes and galaxy-map-development for the existing schematic map.
 ---
 
 # Galaxy Grown 3D development
+
+Read [AGENTS.md](../../../AGENTS.md) first. Identify which game owns the simulation before choosing a renderer or test harness.
+
+## Galactiquarium
+
+- Read the [aquarium design](../../../docs/galactiquarium-game-design.md) and [playtest record](../../../docs/galactiquarium-playtest.md). Work under `src/galactiquarium/`. Keep tuning in definitions and deterministic gameplay in rules. Preserve the standalone lazy Three.js runtime and orthographic tank coordinates.
+- Share immutable meshes and materials. Isolate per-fish tint, pose and visibility, and reset pooled models when the school changes. Check adjacent healthy and sick fish, removal, restart and WebGL recovery. Keep render-only farewells out of the living population.
+- Follow [Galaxy playtest](../galaxy-playtest/SKILL.md) for the two aquarium checks and release evidence.
+
+## Flight Deck
 
 Read [AGENTS.md](../../../AGENTS.md) and the [3D architecture and playtest record](../../../docs/boarding-pilot-3d.md). Use Phaser for existing 2D stations or when depth would add little to play. Start 3D work from Boarding Party Pilot when a spatial view helps players make decisions.
 

@@ -9,7 +9,9 @@ fs.mkdirSync(out, { recursive: true });
 
 async function play(page, snap) {
   const start = Date.now();
-  let next = 60;
+  let next = 60, feedAfter = start;
+  const tank = await page.locator('#tank').boundingBox();
+  const foodPoint = [tank.x + tank.width / 2, tank.y + tank.height * 0.75];
   while (Date.now() - start < 720000) {
     const info = await page.evaluate(() => {
       const position = el => {
@@ -21,7 +23,7 @@ async function play(page, snap) {
         title: document.querySelector('dialog[open] h2')?.textContent,
         balance: Number(document.querySelector('#cash').textContent.split(' ')[1]),
         count: parseInt(document.querySelector('#count').textContent),
-        coins: find('.coin'), hungry: [...find('.urgent'), ...find('.meal')],
+        coins: find('.coin'),
         pellet: find('.pellet').length, progress: document.querySelector('#progress').textContent,
         part: !document.querySelector('#part').disabled, upgrade: !document.querySelector('#food').disabled,
       };
@@ -40,12 +42,15 @@ async function play(page, snap) {
       next += 60;
     }
     if (info.coins.length) await page.mouse.click(...info.coins[0]);
-    else if (info.hungry.length && !info.pellet) await page.mouse.click(...info.hungry[0]);
     else if (info.count < 4 && info.balance >= 150) await page.click('#fish');
     else if (info.upgrade && info.balance >= 300) await page.click('#food');
     else if (info.part) {
       await page.click('#part');
       await snap('incubator-' + (parseInt(info.progress) + 1));
+    } else if (info.balance >= 5 && !info.pellet && Date.now() >= feedAfter) {
+      // Wait between drops rather than inspecting hidden hunger state.
+      await page.mouse.click(...foodPoint);
+      feedAfter = Date.now() + 5200;
     }
     await page.waitForTimeout(350);
   }
@@ -93,14 +98,18 @@ async function play(page, snap) {
       const resources = () => page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name));
       assert.ok(!(await resources()).some(url => /three|runtime-|viewport-/.test(url)));
       await snap('start-' + width);
+      assert.equal(await page.isChecked('#peaceful'), false);
+      if (process.env.FULL_RUN && !touch) await click('#peaceful');
       assert.ok(await page.evaluate(() => document.querySelector('#startRun').getBoundingClientRect().bottom <= innerHeight));
       await click('#startRun');
       await page.waitForSelector('#canvas canvas');
+      await page.waitForFunction(() => document.querySelector('#count').textContent === '2 fish');
       assert.ok((await resources()).some(url => /viewport[.-]/.test(url)));
       await page.waitForTimeout(900);
       if (await page.isVisible('#continue')) await click('#continue');
       await snap('play-' + width);
       assert.equal(await page.locator('#count').textContent(), '2 fish');
+      assert.equal(await page.locator('#marks .meal').count(), 0);
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth && document.body.scrollHeight <= innerHeight));
       if (process.env.FULL_RUN && !touch) {
         await play(page, snap);

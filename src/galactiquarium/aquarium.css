@@ -42,8 +42,6 @@ footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px;
 #canvas,#marks { position:absolute; inset:0; pointer-events:none }
 #marks i,.cursor { position:absolute; transform:translate(-50%,-50%); font-style:normal; pointer-events:none; text-align:center; font-weight:900 }
 .cursor { width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px #151542 }
-.meal,.urgent { font-size:clamp(12px,1.8cqw,19px); border-radius:16px; color:#32204c; padding:0 .42em; background:#fff1ed; box-shadow:0 2px 4px #14113766 }
-.urgent { background:#ff5075; color:white; border:2px solid white }
 .pellet { width:max(10px,1.9cqw); aspect-ratio:1; border-radius:50%; background:#ff478f; border:2px solid #ffeddb; box-shadow:0 0 10px #ff7ed3 }
 .coin { font-size:clamp(25px,5cqw,56px); color:#fff399; -webkit-text-stroke:1px #ffae19; text-shadow:0 3px #db7425,0 0 10px orange,0 0 20px #ffba20; line-height:1 }
 .fading { opacity:.65 }
@@ -139,3 +137,38 @@ dialog:has(canvas) p { margin:6px 0 }
   dialog canvas { animation:activate .8s ease-out }
   @keyframes activate { from { filter:brightness(1.5) } }
 }
+.peace { display:flex; gap:10px; min-height:44px; align-items:center; cursor:pointer; margin:0 0 10px; font-size:15px }
+.peace input { margin:0; width:38px; height:22px; appearance:none; border-radius:20px; background:#41587e; cursor:pointer }
+.peace input:before { content:""; display:block; margin:3px; width:16px; height:16px; border-radius:50%; background:white }
+.peace input:checked { background:#108578 }
+.peace input:checked:before { transform:translateX(16px) }
+@media(max-width:760px) { .peace { justify-content:center; margin:0 } }
+#alert { color:#fff6df; background:#831941; padding:2px 7px; border-radius:14px; white-space:nowrap }
+#alert { position:absolute; top:4%; left:50%; transform:translateX(-50%); z-index:1; font-weight:800; pointer-events:none }
+#tank.warning,#tank.combat { box-shadow:0 0 0 4px #ff668e,0 0 22px #f33478aa }
+@media(prefers-reduced-motion:no-preference) {
+  #tank.warning { animation:warn 1s ease-in-out infinite alternate }
+  @keyframes warn { to { box-shadow:0 0 0 3px #ffda81,0 0 28px #ffaa55 } }
+}
+.combat .coin,.combat .pellet { opacity:.28 }
+.combat .cursor { border-color:#8ffaff }
+.health { width:14%; height:9px; border:2px solid #170d36; border-radius:8px; background:linear-gradient(90deg,#dbff61 var(--hp),#48134d 0) }
+#marks .plasma {
+  width:clamp(18px,5cqw,44px); aspect-ratio:1; border-radius:50%;
+  transform:translate(-50%,-50%) scale(var(--bloom)); opacity:var(--fade);
+}
+#marks .plasma.miss {
+  background:radial-gradient(circle,#e8ffff 0 8%,#6dfff9bd 22%,#52dfff4d 47%,transparent 71%);
+}
+#marks .plasma.hit {
+  width:clamp(29px,8cqw,66px);
+  background:
+    radial-gradient(circle,#fff 0 10%,#ffd577 24%,transparent 55%),
+    radial-gradient(circle,transparent 34%,#fff3a6 42%,#ff885b 49%,transparent 68%);
+}
+@media(prefers-reduced-motion:reduce) {
+  #marks .plasma { transform:translate(-50%,-50%) }
+}
+.victory,.eaten { font-size:clamp(17px,4cqw,34px); opacity:var(--fade,1); color:#fff; text-shadow:0 0 8px #09ffff }
+.victory:nth-child(odd) { color:#ff89cb }
+.victory:nth-child(3n) { color:#ffdc55 }

@@ -27,7 +27,7 @@ Apple M5, Chrome 158 with Metal, initial two-fish scene, 360 animation intervals
 
 ## Owner checks
 
-Record revision, hardware, OS, orientation and controls in #155. Time first adult and first win without assistance. Try missing stars and overspending. Check the food bubbles, urgency cue, upgrade value and whether raising four adults feels rewarding. Rotate while playing, switch apps and resume. Assess a crowded tank on iPhone and iPad Safari. Keep balance provisional until these runs.
+Record revision, hardware, OS, orientation and controls in #155. Time first adult and first win without assistance. Try missing stars and overspending. Check the pale-green and drooping-fin urgency cue, upgrade value and whether raising four adults feels rewarding. Rotate while playing, switch apps and resume. Assess a crowded tank on iPhone and iPad Safari. Keep balance provisional until these runs.
 
 ## Starlight Reef polish follow-up
 
@@ -37,3 +37,26 @@ Local only, following the original v33 preview. No publication requested.
 - The 459-test suite, TypeScript, Pages and Sites builds, assets and Worker checks passed. The browser check observes the live music loop, one drop tone, two bite tones and mute/pause/resume. A Web Audio capture on emulated touch recorded the plop with the pellet visible, then the two ascending notes 75 ms apart when the pellet disappeared and the heart appeared. Device output and subjective mix remain owner checks.
 - Using ordinary mouse controls with an accelerated animation clock on the local Sites build, raise four adults and buy all three parts. Screenshots show the dome, powered side rails and finished egg with a constellation. The victory photo stays visible after WebGL teardown. The accelerated run measures behavior, not human pacing.
 - On physical iPhone/iPad Safari, check repeated reversals, loop comfort over several minutes, drop versus bite, mute, app switching and visibility of each component in both orientations.
+
+## Phase 2A · Defend the Reef · December 13, 2026
+
+Based on main 5f713a7. Run the checks above and `node scripts/browser-reef-defense.cjs` with the same environment on each base path. FULL_RUN selects Peaceful for the long baseline. The defense check accelerates frame timestamps and uses rendered cues to feed, collect and defend. It never sets aquarium state.
+
+- Node 22.19.0 passed 466 tests. Both production builds, both entry checks and the Worker verification passed using a clean source copy without untracked Finder metadata. The Sites aquarium view is 24.88 kB (10.92 kB gzip). The shared lazy viewport remains 564.44 kB (141.12 kB gzip), above the default chunk advisory.
+- Chrome 158 passed navigation, lazy loading, feeding, mute, pause, rotation, retry, WebGL recovery and unavailable fallback at desktop 1180×800 and emulated touch 320×568, 390×844, 844×390 and 568×320 on both builds.
+- The accelerated check passed at 1180×800, 390×844 and 568×320 on both builds. It covered the warning, free miss, disabled shop, successful mouse hold or touch taps, two loop durations, mute and pause during combat, battle loop ending, sickness and last-school farewell. A separate five-second real-time Peaceful sample on the Sites build at emulated 390×844 recorded 301 frame callbacks, median and p95 16.7 ms. This is a short desktop sample.
+- Physical iPhone and iPad Safari, sustained pacing, human listening, actual reaction time, a full real-time playthrough and balance remain open in #155 and #156. Compare Peaceful with invasions. Check Silent Mode on and off on a fresh visit, then Mute, Unmute, pause and resume. Check the transition from Window Seat to Riptide and back on defeat of the Snapper and on retreat.
+
+### Phase 2A polish on top of v35 (local only)
+
+- Removed the overhead hunger dots. The urgent green tint, drooping fins and hunger timings are unchanged. Feed by watching the fish or dropping a pellet within the tank; the browser checks no longer rely on a marker to find a feeding point.
+- Plasma feedback is centered on the aim point, with a short cyan miss and a warmer hit ring. Tap, held fire, the shared cooldown, free misses and invasion behavior are unchanged.
+- Riptide retains its 144 BPM loop and adds a stronger kick, snare and hats, a gated bass riff and a sharper lead. The warning gives synthesis a head start. The calm track still returns after combat.
+- Owner check: compare the pre-fight and combat mix on iPhone Safari (including Mute, Unmute and Silent Mode), and check shot readability in both orientations. Snapper animation and contact-based pursuit are separate refinements and are not included here.
+
+
+### Snapper pursuit and Void Rush
+
+- The five-second invasion warning remains. Follow the Snapper’s open jaws rather than a prey marker or timer. Let one lunge land, then try saving the fish. Compare a missed lunge, the jaw recoil, and clearing the threat before contact. Check readability at phone size.
+- Void Rush uses the first eight bars of the approved original listening draft, exported from the source recording at 166 BPM. The game preloads it during the warning, starts it when the Snapper enters, and returns to Window Seat on defeat or retreat. Check the transition, mute and Silent Mode on physical iPhone Safari; simulated touch checks do not cover its speaker.
+- A synthetic 80-seed, two-fish test with no defensive fire put first contact 2.37–7.53 seconds after arrival (median about 3.7 seconds). This measures the simulation only; reaction time and fairness are still owner playtest checks.

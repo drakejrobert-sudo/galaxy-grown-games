@@ -1,3 +1,5 @@
+import voidRush from './assets/void-rush.mp3?url';
+
 // "Window Seat" — original eight-bar electric piano, bass, brushes and distant bells.
 // Render once outside the live graph. Loop the buffer on the audio clock, never the UI clock.
 const beat = 60 / 72;
@@ -11,8 +13,9 @@ const melody = [76, 72, 74, 71, 69, 72, 67, 64];
 const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
 
 function voice(ctx: BaseAudioContext, out: AudioNode, at: number, duration: number,
-  from: number, to: number, volume: number, attack = 0.012) {
+  from: number, to: number, volume: number, attack = 0.012, shape: OscillatorType = 'sine') {
   const wave = ctx.createOscillator();
+  wave.type = shape;
   const gain = ctx.createGain();
   wave.frequency.setValueAtTime(from, at);
   wave.frequency.exponentialRampToValueAtTime(to, at + duration * 0.7);
@@ -75,7 +78,58 @@ export function soundtrack(track: keyof typeof tracks) {
   let ctx: AudioContext | undefined;
   let music: AudioBufferSourceNode | undefined;
   let rendered: Promise<AudioBuffer> | undefined;
+  let mix: GainNode | undefined;
+  let battle: Promise<AudioBuffer> | undefined;
+  let chase: AudioBufferSourceNode | undefined;
+  let fighting = false;
+  function prepareCombat() {
+    const ctxForDecode = ctx;
+    if (!ctxForDecode) return;
+    try {
+      battle ??= fetch(voidRush).then(response => {
+        if (!response.ok) throw new Error('Battle audio unavailable');
+        return response.arrayBuffer();
+      }).then(bytes => ctxForDecode.decodeAudioData(bytes)).catch(error => {
+        battle = undefined;
+        throw error;
+      });
+      void battle.catch(() => { /* The calm track remains available. */ });
+    } catch { /* Keep normal audio when offline synthesis is unavailable. */ }
+  }
+  function switchScore() {
+    const audio = ctx, calm = mix;
+    if (!audio || !calm || !fighting || chase) return;
+    prepareCombat();
+    void battle?.then(buffer => {
+      if (ctx !== audio || !fighting || chase) return;
+      const source = audio.createBufferSource(), loudness = audio.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(loudness).connect(audio.destination);
+      const now = audio.currentTime;
+      loudness.gain.value = 0;
+      loudness.gain.setTargetAtTime(0.72, now, 0.026);
+      source.start();
+      calm.gain.setTargetAtTime(0, now, 0.06);
+      chase = source;
+      source.onended = () => { source.disconnect(); loudness.disconnect(); };
+      fadeOut = () => {
+        loudness.gain.setTargetAtTime(0, audio.currentTime, 0.08);
+        source.stop(audio.currentTime + 0.45);
+      };
+    }).catch(() => { /* Keep the reef music if the chase cannot render. */ });
+  }
+  let fadeOut: (() => void) | undefined;
   let muted = false;
+  let override = false;
+  function playback(enabled: boolean) {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (!session || (!enabled && !override)) return;
+    try {
+      session.type = enabled ? 'playback' : 'auto';
+      override = enabled;
+    } catch { /* Optional browser audio session support. */ }
+  }
   let active = false;
   function resume() {
     active = true;
@@ -83,16 +137,19 @@ export function soundtrack(track: keyof typeof tracks) {
     try {
       if (!ctx) {
         const audio = ctx = new AudioContext();
+        mix = audio.createGain();
+        mix.connect(audio.destination);
         rendered ??= tracks[track]();
         void rendered.then(buffer => {
           if (ctx !== audio) return;
           music = audio.createBufferSource();
           music.buffer = buffer;
           music.loop = true;
-          music.connect(audio.destination);
+          music.connect(mix!);
           music.start();
         }).catch(() => { /* Effects still work without offline rendering. */ });
       }
+      switchScore();
       void ctx.resume().catch(() => {});
     } catch { /* Restricted browsers can play silently. */ }
   }
@@ -101,17 +158,36 @@ export function soundtrack(track: keyof typeof tracks) {
   }
   return {
     resume,
+    prepareCombat,
     pause() { active = false; suspend(); },
+    combat(active: boolean) {
+      fighting = active;
+      if (active) switchScore();
+      else {
+        fadeOut?.();
+        fadeOut = undefined;
+        chase = undefined;
+        if (ctx && mix) mix.gain.setTargetAtTime(1, ctx.currentTime, 0.12);
+      }
+    },
     toggle() {
       muted = !muted;
+      playback(!muted);
       if (muted) suspend();
       else if (active) resume();
       return muted;
     },
-    cue(kind: 'drop' | 'eat') {
+    cue(kind: 'drop' | 'eat' | 'alert' | 'plasma' | 'hit' | 'victory') {
       if (!ctx || muted || !active || ctx.state !== 'running') return;
       const t = ctx.currentTime;
-      if (kind === 'drop') {
+      if (kind === 'alert') {
+        for (const dt of [0, 0.27, 0.54]) voice(ctx, ctx.destination, t + dt, 0.22, 330, 660, 0.11);
+      } else if (kind === 'plasma') voice(ctx, ctx.destination, t, 0.10, 1060, 175, 0.075, 0.006, 'triangle');
+      else if (kind === 'hit') voice(ctx, ctx.destination, t, 0.15, 200, 55, 0.16);
+      else if (kind === 'victory') {
+        for (const [i, note] of [67, 71, 74, 79].entries())
+          voice(ctx, ctx.destination, t + 0.09 * i, 0.42, hz(note), hz(note), 0.12);
+      } else if (kind === 'drop') {
         voice(ctx, ctx.destination, t, 0.23, 520, 155, 0.18);
       } else {
         voice(ctx, ctx.destination, t, 0.16, 390, 525, 0.12);
@@ -120,6 +196,10 @@ export function soundtrack(track: keyof typeof tracks) {
     },
     close() {
       active = false;
+      playback(false);
+      fighting = false;
+      chase?.stop();
+      chase = fadeOut = mix = undefined;
       music?.stop();
       music = undefined;
       if (ctx) void ctx.close().catch(() => {});

@@ -15,7 +15,9 @@ Open **Games** in the main navigation to find **Ship Encounters** (Flight Deck),
 
 Open **Games → Aquarium Games → Galactiquarium** or `#/games/galactiquarium` for a solo visit to Starlight Reef. Tap near hungry Star Guppies to feed them for five credits. Collect gold stars, raise four adults over the course of the run and assemble the Nova Incubator. Keep enough credits for food. Enhanced food doubles nutrition.
 
-Use touch or mouse, or focus the aquarium and move with arrows/WASD, then press Space or Enter. Use Mute for music and feeding sounds, Tab for the shop and P or Escape for pause, instructions and restart. Watch the incubator take shape on the reef floor. Switching away pauses play. Runs last for this page only and require WebGL 2. No campaign setup or sign-in is needed.
+Use touch or mouse, or focus the aquarium and move with arrows/WASD, then press Space or Enter. Use Mute for music and effects, Tab for the shop and P or Escape for pause, instructions and restart. Watch the incubator take shape on the reef floor. Switching away pauses play. Runs last for this page only and require WebGL 2. No campaign setup or sign-in is needed.
+
+Feed pale green fish with drooping fins before they starve. The first five-second warning comes once 90 seconds have passed and an adult is in the tank. During defense, hold on the purple Void Snapper or aim with the keyboard and hold Space. Shots are free. Watch the Snapper open its jaws before it lunges; it can only eat a fish its jaws reach. Feeding, shopping, hunger and income pause until the Snapper leaves. Choose **Peaceful mode** before starting to skip invasions.
 
 See the [game design](docs/galactiquarium-game-design.md), [five-phase roadmap](docs/galactiquarium-roadmap.md) and [browser playtest](docs/galactiquarium-playtest.md).
 

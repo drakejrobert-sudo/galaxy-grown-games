@@ -1,6 +1,7 @@
 import { surfaceNavigation } from '../site-navigation';
-import { guppy, level, pellet, shop, tank } from './definitions';
-import { buy, createAquarium, interact, offer, ready, type Aquarium, type Point } from './rules';
+import { defense } from './defense';
+import { invasion, guppy, level, pellet, shop, tank } from './definitions';
+import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
 import { reef } from './reef';
@@ -10,8 +11,7 @@ import './aquarium.css';
 const app = document.querySelector<HTMLElement>('#app')!;
 const get = (id: string) => document.getElementById(id)!;
 const back = '<a class="back" href="./#/games">Back to Games</a>';
-const help = `Drop pink food (◆ ${pellet.price}) near fish asking for a meal. Five bites grow a baby into an adult.
-Tap gold stars for credits. Raise four adults and buy all three Nova Incubator parts.`;
+const help = `Feed your fish regularly. Pale green fish with drooping fins need food now. Collect stars, raise four adults and build the Nova Incubator. Hold on the Snapper to defend your reef.`;
 const portrait = `<svg viewBox="0 0 240 160" aria-hidden="true">
   <defs><linearGradient id="fin" x2="0" y2="1"><stop stop-color="#ff4286"/><stop offset=".56" stop-color="#ff9a3e"/><stop offset="1" stop-color="#fff7cb"/></linearGradient></defs>
   <path fill="#ff5385" d="M82 84Q28 22 6 27Q3 60 29 80Q5 111 10 137Q45 129 82 84M102 42Q96 18 113 5L175 40"/>
@@ -29,14 +29,15 @@ app.innerHTML = `<section id="start">
   <main><div id="cover">${portrait}</div><article>
   <small>✦ &nbsp; ${level.name}</small><h1>Galacti<span>quarium</span></h1>
   <p>${help}</p>
+  <label class="peace"><input type="checkbox" role="switch" id="peaceful"> Peaceful mode · No invasions</label>
   <button id="startRun" class="primary">Start aquarium</button>
   ${back}</article></main></section>
   <main id="game" hidden>
     <header><strong>✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
       <button id="mute" aria-label="Mute aquarium audio" aria-pressed="false">Mute</button>
       <button id="pause">Ⅱ &nbsp;Pause</button></header>
-    <div id="ocean"><div id="tank" tabindex="0" role="application" aria-label="Aquarium. Use arrows then Space to feed or collect. P pauses.">
-      <div id="canvas"></div><div id="marks"></div><i hidden class="cursor"></i>
+    <div id="ocean"><div id="tank" tabindex="0" role="application" aria-label="Aquarium. Use arrows then Space to feed, collect or fire at the Snapper. P pauses.">
+      <div id="canvas"></div><div id="alert" hidden></div><div id="marks"></div><i hidden class="cursor"></i>
     </div></div>
     <aside><div id="goal"><small>Nova Incubator</small>
       <div id="assembly" aria-hidden="true"><i>✧</i><i>◈</i><i>✦</i></div>
@@ -55,6 +56,9 @@ get('mute').onclick = () => {
   label('mute', muted ? 'Unmute' : 'Mute');
 };
 let meals = 0;
+let combat = false;
+let warning = false;
+let shot: Aquarium['shot'];
 let state: Aquarium;
 let runtime: ReturnType<typeof mount> | undefined;
 let generation = 0;
@@ -72,15 +76,14 @@ function mark(index: number, p: Point, kind: string, text: string) {
   el.style.left = p.x / tank.width * 100 + '%';
   el.style.top = p.y / tank.height * 100 + '%';
   el.hidden = false;
+  return el;
 }
 function draw() {
   let i = 0;
-  for (const f of state.fish) {
-    if (ready(f)) mark(i++, { x: f.x, y: f.y - 42 }, f.hunger >= guppy.warning ? 'urgent' : 'meal', f.hunger >= guppy.warning ? '!' : '•••');
-  }
   for (const d of state.food) mark(i++, d, 'pellet', '');
   for (const d of state.stars) mark(i++, d, d.life < 3 ? 'coin fading' : 'coin', '★');
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
+  i = defense(state, mark, i);
   for (; i < overlay.length; i++) overlay[i].hidden = true;
 }
 function say(text: string) {
@@ -98,15 +101,52 @@ function update() {
     meals++;
     audio.cue('eat');
   }
+  const enemy = state.enemy;
+  if (state.shot !== shot) {
+    shot = state.shot;
+    if (shot) {
+      audio.cue('plasma');
+      if (shot.hit) audio.cue('hit');
+    }
+  }
+  if (combat !== !!enemy) {
+    combat = !!enemy;
+    clear();
+    audio.combat(combat);
+    field.classList.toggle('combat', combat);
+    if (combat) field.focus({ preventScroll: true });
+    else {
+      const won = state.bursts.some(b => b.kind === 'victory');
+      if (won) audio.cue('victory');
+      say(won ? 'Reef safe! Feeding resumed.' : 'Snapper gone · Feeding resumed');
+    }
+  }
+  if (warning !== (state.arrival !== undefined)) {
+    warning = state.arrival !== undefined;
+    get('alert').hidden = !warning;
+    field.classList.toggle('warning', warning);
+    if (warning) {
+      audio.prepareCombat();
+      audio.cue('alert');
+    }
+  }
+  if (state.arrival !== undefined)
+    label('alert', 'Void Snapper in ' + Math.ceil(state.arrival - state.time) + 's');
   draw();
-  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.enhanced].join();
+  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.enhanced, combat, state.ending].join();
   if (get('shop').dataset.snapshot !== snapshot) {
     get('shop').dataset.snapshot = snapshot;
     updateShop();
   }
-  if (state.time >= feedbackUntil) {
+  if (state.ending) label('feedback', state.farewells.length ? 'Starvation · Out of supplies' : 'Guppy eaten · Out of supplies');
+  else if (enemy) {
+    const tell = enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
+    label('feedback', 'Void Snapper ' + enemy.hp + '/' + invasion.health + ' · ' + tell);
+  }
+  else if (warning) label('feedback', 'Get ready to defend your fish');
+  else if (state.time >= feedbackUntil) {
     label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'
-      : state.fish.some(f => f.hunger > guppy.warning) ? 'Hungry! Drop food near the !'
+      : state.fish.some(f => f.hunger >= guppy.warning) ? 'Feed pale fish with drooping fins!'
       : 'Tap to feed · ◆ ' + pellet.price + '   /   Catch ★ for ◆ ' + guppy.income);
   }
 }
@@ -119,7 +159,7 @@ function updateShop() {
   for (const item of shop) {
     const button = get(item.id) as HTMLButtonElement;
     const { name, price, reason } = offer(state, item);
-    button.disabled = !!reason;
+    button.disabled = !!reason || state.ending;
     const text = reason === 'Installed' || reason === 'Tank full' ? reason : '◆ ' + price;
     const hint = item.id === 'food' ? 'Double nutrition' : item.id === 'fish' ? 'Add a baby' : 'Build next part';
     const html = `<span>${name}</span><em>${hint}</em><b>${text}</b>`;
@@ -143,13 +183,14 @@ function pause() {
   runtime.stop();
   audio.pause();
   clear();
-  dialog('Aquarium paused', help + ' Enhanced food doubles nutrition. Use arrows or WASD and Space to play by keyboard.',
+  dialog('Aquarium paused', help + ' Enhanced food doubles nutrition. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
     'Resume', () => {
       if (document.hidden) return;
       modal.close();
       state.status = 'running';
       field.focus();
       audio.resume();
+      audio.combat(!!state.enemy);
       runtime?.play();
     }, true);
 }
@@ -188,7 +229,12 @@ async function start(recover = false) {
   get('game').hidden = false;
   get('game').inert = true;
   delete get('shop').dataset.snapshot;
-  if (!recover) state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0]);
+  if (!recover) state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0],
+    (get('peaceful') as HTMLInputElement).checked);
+  combat = warning = false;
+  shot = state.shot;
+  field.classList.remove('combat', 'warning');
+  get('alert').hidden = true;
   meals = state.meals;
   if (!recover) audio.resume();
   state.status = 'paused';
@@ -196,6 +242,7 @@ async function start(recover = false) {
   function failed() {
     if (id !== generation) return;
     state.status = 'paused';
+    clear();
     dispose();
     dialog('Aquarium interrupted', 'The reef needs WebGL 2. Check graphics support or your connection. Your run is frozen.',
       'Try again', () => start(true));
@@ -210,10 +257,13 @@ async function start(recover = false) {
       say(interact(state, p, radius));
       if (state.food.length > before) audio.cue('drop');
       update();
-    }, listeners.signal);
+    }, listeners.signal, () => !!state.enemy, (point, radius) => {
+      defend(state, point, radius);
+      if (point) update();
+    });
     get('game').inert = false;
     state.status = 'running';
-    say(recover ? 'Aquarium restored' : 'Tap near a fish with a ••• bubble');
+    say(recover ? 'Aquarium restored' : 'Tap near a fish to drop food');
     update();
     field.focus({ preventScroll: true });
     if (document.hidden || recover) pause();
@@ -235,5 +285,5 @@ window.addEventListener('keydown', e => {
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('blur', pause);
-window.addEventListener('pagehide', dispose);
+window.addEventListener('pagehide', () => { clear(); dispose(); });
 window.addEventListener('pageshow', e => { if (e.persisted && state && (state.status === 'paused' || state.status === 'running')) void start(true); });
