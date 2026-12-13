@@ -143,7 +143,7 @@ dialog:has(canvas) p { margin:6px 0 }
 .peace input:checked { background:#108578 }
 .peace input:checked:before { transform:translateX(16px) }
 @media(max-width:760px) { .peace { justify-content:center; margin:0 } }
-#alert,.bite { color:#fff6df; background:#831941; padding:2px 7px; border-radius:14px; white-space:nowrap }
+#alert { color:#fff6df; background:#831941; padding:2px 7px; border-radius:14px; white-space:nowrap }
 #alert { position:absolute; top:4%; left:50%; transform:translateX(-50%); z-index:1; font-weight:800; pointer-events:none }
 #tank.warning,#tank.combat { box-shadow:0 0 0 4px #ff668e,0 0 22px #f33478aa }
 @media(prefers-reduced-motion:no-preference) {
@@ -152,9 +152,6 @@ dialog:has(canvas) p { margin:6px 0 }
 }
 .combat .coin,.combat .pellet { opacity:.28 }
 .combat .cursor { border-color:#8ffaff }
-.bite { font-size:clamp(12px,2cqw,18px) }
-.prey { width:13%; aspect-ratio:1; border-radius:50%; background:conic-gradient(#ffef84 var(--arc),#ff4065 0);
-  mask:radial-gradient(closest-side,transparent calc(100% - 4px),black calc(100% - 3px)) }
 .health { width:14%; height:9px; border:2px solid #170d36; border-radius:8px; background:linear-gradient(90deg,#dbff61 var(--hp),#48134d 0) }
 #marks .plasma {
   width:clamp(18px,5cqw,44px); aspect-ratio:1; border-radius:50%;

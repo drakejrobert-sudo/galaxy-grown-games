@@ -1,3 +1,5 @@
+import voidRush from './assets/void-rush.mp3?url';
+
 // "Window Seat" — original eight-bar electric piano, bass, brushes and distant bells.
 // Render once outside the live graph. Loop the buffer on the audio clock, never the UI clock.
 const beat = 60 / 72;
@@ -71,72 +73,6 @@ async function windowSeat() {
   return loop;
 }
 
-// "Riptide" — original 144 BPM electro-rock: kick, snare, hats, a gated
-// octave riff and a bright lead. Render two cycles for a gapless loop.
-async function riptide() {
-  const pulse = 60 / 144, rate = 24000;
-  const roots = [38, 38, 34, 36, 38, 41, 34, 33];
-  const length = Math.round(pulse * 4 * roots.length * rate);
-  const ctx = new OfflineAudioContext(1, length * 2, rate);
-  const out = ctx.destination;
-  const bass = ctx.createBiquadFilter(), snare = ctx.createBiquadFilter(), hats = ctx.createBiquadFilter();
-  bass.frequency.value = 610;
-  snare.type = 'bandpass'; snare.frequency.value = 1850; snare.Q.value = 0.65;
-  hats.type = 'highpass'; hats.frequency.value = 5300;
-  for (const filter of [bass, snare, hats]) filter.connect(out);
-  const noise = ctx.createBuffer(1, 4800, rate);
-  const samples = noise.getChannelData(0);
-  let seed = 673;
-  for (let i = 0; i < samples.length; i++) {
-    seed = Math.imul(seed, 1664525) + 1013904223 >>> 0;
-    samples[i] = seed / 2147483648 - 1;
-  }
-  function drum(filter: AudioNode, time: number, duration: number, volume: number) {
-    const source = ctx.createBufferSource(), envelope = ctx.createGain();
-    source.buffer = noise;
-    envelope.gain.setValueAtTime(0, time);
-    envelope.gain.linearRampToValueAtTime(volume, time + 0.003);
-    envelope.gain.exponentialRampToValueAtTime(0.00001, time + duration);
-    source.connect(envelope).connect(filter);
-    source.start(time);
-    source.stop(time + duration);
-  }
-  const riff = [0, 0, 12, 0, 7, 0, 12, 7];
-  for (let bar = 0; bar < roots.length * 2; bar++) {
-    const index = bar % roots.length, root = roots[index];
-    const at = (offset: number) => (bar * 4 + offset) * pulse;
-    for (const offset of [0, 1, 2, 3, ...(index % 2 ? [3.75] : [])])
-      voice(ctx, out, at(offset), 0.24, 156, 45, 0.37, 0.003);
-    for (const offset of [1, 3, ...(index === 7 ? [3.5] : [])]) {
-      drum(snare, at(offset), 0.17, 0.46);
-      voice(ctx, out, at(offset), 0.12, 190, 115, 0.13, 0.003, 'triangle');
-    }
-    for (let i = 0; i < 8; i++) {
-      const pitch = hz(root + riff[i]);
-      // Leave space for the kick, then answer on offbeats.
-      voice(ctx, bass, at(i / 2 + 0.10), 0.145, pitch, pitch, i % 2 ? 0.26 : 0.20, 0.009, 'sawtooth');
-      voice(ctx, out, at(i / 2 + 0.10), 0.14, pitch / 2, pitch / 2, 0.105, 0.008);
-      drum(hats, at(i / 2), i % 2 ? 0.12 : 0.036, i % 2 ? 0.26 : 0.11);
-    }
-    const phrase = index === 7 ? [76, 77, 76, 73, 69, 73]
-      : index % 2 ? [81, 77, 76, 74] : [74, 76, 77, 81];
-    phrase.forEach((n, i) => {
-      const time = at(i < 3 ? 0.25 + i * 0.75 : 2.5 + (i - 3) / 3);
-      voice(ctx, out, time, 0.24, hz(n - 0.35), hz(n), 0.135, 0.009, 'triangle');
-      voice(ctx, bass, time, 0.27, hz(n - 12), hz(n - 12), 0.15, 0.012, 'square');
-    });
-  }
-  const buffer = await ctx.startRendering();
-  const loop = ctx.createBuffer(1, length, rate);
-  const tail = buffer.getChannelData(0).subarray(length);
-  let peak = 0;
-  for (const sample of tail) peak = Math.max(peak, Math.abs(sample));
-  const scale = peak > 0.72 ? 0.72 / peak : 1;
-  const destination = loop.getChannelData(0);
-  for (let i = 0; i < tail.length; i++) destination[i] = tail[i] * scale;
-  return loop;
-}
-
 const tracks = { windowSeat };
 export function soundtrack(track: keyof typeof tracks) {
   let ctx: AudioContext | undefined;
@@ -147,10 +83,17 @@ export function soundtrack(track: keyof typeof tracks) {
   let chase: AudioBufferSourceNode | undefined;
   let fighting = false;
   function prepareCombat() {
-    if (!ctx) return;
+    const ctxForDecode = ctx;
+    if (!ctxForDecode) return;
     try {
-      battle ??= riptide();
-      void battle.catch(() => { /* Offline synthesis is optional. */ });
+      battle ??= fetch(voidRush).then(response => {
+        if (!response.ok) throw new Error('Battle audio unavailable');
+        return response.arrayBuffer();
+      }).then(bytes => ctxForDecode.decodeAudioData(bytes)).catch(error => {
+        battle = undefined;
+        throw error;
+      });
+      void battle.catch(() => { /* The calm track remains available. */ });
     } catch { /* Keep normal audio when offline synthesis is unavailable. */ }
   }
   function switchScore() {
@@ -165,7 +108,7 @@ export function soundtrack(track: keyof typeof tracks) {
       source.connect(loudness).connect(audio.destination);
       const now = audio.currentTime;
       loudness.gain.value = 0;
-      loudness.gain.setTargetAtTime(1, now, 0.05);
+      loudness.gain.setTargetAtTime(0.72, now, 0.026);
       source.start();
       calm.gain.setTargetAtTime(0, now, 0.06);
       chase = source;

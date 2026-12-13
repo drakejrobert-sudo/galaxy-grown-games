@@ -7,7 +7,8 @@ export type Fish = Point & {
   hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
 type Snapper = Point & {
-  hp: number; target: number; biteAt: number; retreatAt: number; fireAt: number;
+  hp: number; target: number; phase: 'chase' | 'windup' | 'lunge' | 'recoil';
+  phaseAt: number; heading: number; retreatAt: number; fireAt: number;
   held?: Point & { radius: number }; hitAt: number;
 };
 export type Aquarium = {
@@ -193,11 +194,12 @@ function warn(s: Aquarium) {
   }
   if (!s.fish.length) return withdraw(s);
   if (s.time + 1e-9 < s.arrival) return;
-  const target = s.fish[0];
+  const target = choosePrey(s);
   s.arrival = undefined;
   s.enemy = {
     x: target.x < tank.width / 2 ? tank.width - tank.margin : tank.margin, y: tank.height / 2,
-    target: target.id, hp: invasion.health, biteAt: s.time + invasion.firstBite,
+    target: target.id, hp: invasion.health, phase: 'chase', phaseAt: s.time,
+    heading: target.x < tank.width / 2 ? Math.PI : 0,
     retreatAt: s.time + invasion.duration, fireAt: s.time, hitAt: -Infinity,
   };
 }
@@ -220,29 +222,60 @@ export function defend(s: Aquarium, aim?: Point, radius = 0) {
   }
 }
 
+function choosePrey(s: Aquarium) {
+  return s.fish[Math.floor(random(s) * s.fish.length)];
+}
+
 function pursue(s: Aquarium, e: Snapper) {
+  // Resolve defensive fire first, even on the exact frame a lunge reaches its prey.
   if (e.held) defend(s, e.held, e.held.radius);
   if (!s.enemy) return;
   if (!s.fish.length || s.time + 1e-9 >= e.retreatAt) return withdraw(s);
-  const prey = s.fish.find(f => f.id === e.target);
+  const setPhase = (phase: Snapper['phase']) => { e.phase = phase; e.phaseAt = s.time; };
+  const elapsed = s.time - e.phaseAt;
+  if (e.phase === 'recoil') {
+    if (elapsed + 1e-9 < invasion.recoil) return;
+    e.target = choosePrey(s).id;
+    setPhase('chase');
+  }
+  let prey = s.fish.find(f => f.id === e.target);
   if (!prey) {
-    e.target = s.fish[0].id;
-    e.biteAt = s.time + invasion.bite;
+    prey = choosePrey(s);
+    e.target = prey.id;
+    setPhase('chase');
+  }
+  const d = distance(e, prey);
+  if (d > 1 && e.phase !== 'lunge') e.heading = Math.atan2(prey.y - e.y, prey.x - e.x);
+  const move = (max: number, stop: number) => {
+    const travel = clamp(d - stop, -max * step, max * step) / Math.max(1, d);
+    e.x = clamp(e.x + (prey.x - e.x) * travel, tank.margin, tank.width - tank.margin);
+    e.y = clamp(e.y + (prey.y - e.y) * travel, tank.margin, tank.floor);
+  };
+  if (e.phase === 'chase') {
+    if (d > invasion.windupRange) move(invasion.speed, invasion.windupRange);
+    else setPhase('windup');
     return;
   }
-  const remaining = e.biteAt - s.time;
-  const d = distance(e, prey);
-  // Shadow the prey, then close the last gap as the jaws open.
-  const gap = 44 + 85 * clamp(remaining, 0, 1);
-  const travel = clamp(d - gap, -invasion.speed * step, invasion.speed * step) / Math.max(1, d);
-  e.x = clamp(e.x + (prey.x - e.x) * travel, tank.margin, tank.width - tank.margin);
-  e.y = clamp(e.y + (prey.y - e.y) * travel, tank.margin, tank.floor);
-  if (remaining > 1e-9 || distance(e, prey) > invasion.reach) return;
+  if (e.phase === 'windup') {
+    // Hang just outside contact, jaws opening, before committing to the burst.
+    move(invasion.speed * 0.65, invasion.windupGap);
+    if (elapsed + 1e-9 >= invasion.windup) setPhase('lunge');
+    return;
+  }
+  if (elapsed + 1e-9 >= invasion.lunge) {
+    setPhase('recoil');
+    return;
+  }
+  // The lunge uses the last wind-up direction. The jaws, not the body, catch prey.
+  const dx = Math.cos(e.heading), dy = Math.sin(e.heading);
+  e.x = clamp(e.x + dx * invasion.lungeSpeed * step, tank.margin, tank.width - tank.margin);
+  e.y = clamp(e.y + dy * invasion.lungeSpeed * step, tank.margin, tank.floor);
+  const jaws = { x: e.x + dx * invasion.jawOffset, y: e.y + dy * invasion.jawOffset };
+  if (distance(jaws, prey) > invasion.biteRadius) return;
   s.bursts.push({ x: prey.x, y: prey.y, until: s.time + 0.8, kind: 'eaten' });
   s.fish.splice(s.fish.indexOf(prey), 1);
-  if (!s.fish.length) return withdraw(s);
-  e.target = s.fish[0].id;
-  e.biteAt = s.time + invasion.bite;
+  if (!s.fish.length) withdraw(s);
+  else setPhase('recoil');
 }
 
 export function tick(s: Aquarium) {

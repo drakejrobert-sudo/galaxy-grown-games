@@ -216,15 +216,15 @@ test('missed pellets never count as bites and a contested pellet counts just onc
 function advance(s: ReturnType<typeof createAquarium>, seconds: number) {
   for (let i = 0; i < Math.round(seconds / step); i++) tick(s);
 }
-function mature(peaceful = false) {
-  const s = createAquarium(17, peaceful);
+function mature(peaceful = false, seed = 17) {
+  const s = createAquarium(seed, peaceful);
   s.time = invasion.calm - 1;
   s.fish[0].growth = 5;
   s.raised = 1;
   return s;
 }
-function invaded() {
-  const s = mature();
+function invaded(seed = 17) {
+  const s = mature(false, seed);
   advance(s, 1 + invasion.warning);
   assert.ok(s.enemy);
   return s;
@@ -282,10 +282,50 @@ test('defense freezes economy and hunger, misses are free and held shots share a
   assert.deepEqual(s, copy);
 });
 
-test('a lethal held shot wins the bite tie, then a full calm interval precedes the next warning', () => {
-  const s = invaded(), e = s.enemy!;
-  const prey = s.fish[0];
-  Object.assign(e, { hp: 1, x: prey.x, y: prey.y, biteAt: s.time + step, fireAt: s.time + step });
+function contactSetup(s: ReturnType<typeof invaded>, fish = s.fish[0]) {
+  const e = s.enemy!;
+  Object.assign(fish, { x: 400, y: 300, vx: 0, vy: 0, target: { x: 600, y: 300 }, wander: 10 });
+  Object.assign(e, { target: fish.id, x: 339, y: 300, heading: 0, phase: 'lunge', phaseAt: s.time });
+  return e;
+}
+
+test('the run seed selects a living prey reproducibly without always picking the oldest', () => {
+  const targets = new Set<number>();
+  for (let seed = 1; seed <= 16; seed++) {
+    const a = invaded(seed), b = invaded(seed);
+    const target = a.enemy!.target;
+    assert.equal(target, b.enemy!.target);
+    assert.ok(a.fish.some(f => f.id === target));
+    targets.add(target);
+  }
+  assert.equal(targets.size, 2);
+});
+
+test('the Snapper winds up before committing and only bites on jaw contact', () => {
+  const s = invaded(), e = contactSetup(s);
+  e.phase = 'chase';
+  tick(s);
+  assert.equal(e.phase, 'windup');
+  advance(s, invasion.windup - step);
+  assert.equal(s.fish.length, 2);
+  assert.equal(e.phase, 'windup');
+  tick(s);
+  assert.equal(e.phase, 'lunge');
+  // Now put the prey behind the body. A committed lunge cannot eat it.
+  const prey = s.fish.find(f => f.id === e.target)!;
+  Object.assign(prey, { x: e.x - 9, y: e.y, vx: 0, vy: 0, target: { x: 200, y: 300 }, wander: 10 });
+  e.heading = 0;
+  const before = e.x;
+  advance(s, invasion.lunge + step);
+  assert.equal(e.phase, 'recoil');
+  assert.ok(e.x > before);
+  assert.equal(s.fish.length, 2);
+  assert.equal(s.bursts.length, 0);
+});
+
+test('a lethal held shot wins the contact tie, then a full calm interval precedes the next warning', () => {
+  const s = invaded(), e = contactSetup(s);
+  Object.assign(e, { hp: 1, fireAt: s.time + step });
   defend(s, e);
   tick(s);
   assert.equal(s.enemy, undefined);
@@ -293,21 +333,21 @@ test('a lethal held shot wins the bite tie, then a full calm interval precedes t
   assert.equal(s.bursts[0].kind, 'victory');
   assert.equal(s.shot?.hit, true, 'the last hit is still recorded after the Snapper leaves');
   for (const f of s.fish) f.hunger = -40;
-  advance(s, 90 - step);
+  advance(s, invasion.calm - step);
   assert.equal(s.arrival, undefined);
   tick(s);
   assert.ok(s.arrival);
-  advance(s, 5);
+  advance(s, invasion.warning);
   assert.equal(s.enemy?.hp, 8);
 });
 
-test('missing prey resets the countdown and retreat restores the tank without a bite', () => {
-  const s = invaded(), e = s.enemy!;
+test('missing prey causes a new chase; retreat ends the threat without a bite', () => {
+  const s = invaded(), e = contactSetup(s);
   s.fish.shift();
-  e.biteAt = s.time;
+  e.x = tank.margin;
   tick(s);
   assert.equal(e.target, s.fish[0].id);
-  assert.equal(e.biteAt, s.time + 5);
+  assert.equal(e.phase, 'chase');
   e.retreatAt = s.time + step;
   tick(s);
   assert.equal(s.enemy, undefined);
@@ -315,21 +355,23 @@ test('missing prey resets the countdown and retreat restores the tank without a 
   assert.equal(s.fish.length, 1);
 });
 
-test('unopposed bites are spaced, resolve once and leave an empty reef recoverable only with funds', () => {
+test('contact resolves once and recoil delays the next chase; empty reefs require reserves', () => {
   for (const cash of [124, 125]) {
-    const s = invaded();
+    const s = invaded(), e = contactSetup(s);
     s.credits = cash;
-    advance(s, 6 - step);
-    assert.equal(s.fish.length, 2);
-    advance(s, 0.5);
+    tick(s);
     assert.equal(s.fish.length, 1);
+    assert.equal(e.phase, 'recoil');
     assert.equal(s.bursts[0].kind, 'eaten');
     assert.equal(s.farewells.length, 0);
-    advance(s, 4);
+    advance(s, invasion.recoil - step);
+    assert.equal(e.phase, 'recoil');
     assert.equal(s.fish.length, 1);
-    advance(s, 2);
+    contactSetup(s);
+    tick(s);
     assert.equal(s.enemy, undefined);
     assert.equal(s.fish.length, 0);
+    advance(s, 1);
     assert.equal(s.status, cash < 125 ? 'lost' : 'running');
     buy(s, 'fish');
     assert.equal(s.fish.length, cash < 125 ? 0 : 1);
@@ -358,7 +400,8 @@ test('simultaneous starvation frees slots immediately and delays defeat only for
 test('losing the only adult with no food ends combat even with a surviving baby', () => {
   const s = invaded();
   s.credits = 0;
-  advance(s, 6.25);
+  contactSetup(s, s.fish[0]);
+  tick(s);
   assert.equal(s.fish.length, 1);
   assert.equal(s.ending, true);
   assert.equal(s.enemy, undefined);

@@ -139,7 +139,10 @@ function update() {
     updateShop();
   }
   if (state.ending) label('feedback', state.farewells.length ? 'Starvation · Out of supplies' : 'Guppy eaten · Out of supplies');
-  else if (enemy) label('feedback', 'Void Snapper ' + enemy.hp + '/' + invasion.health + ' · Hold to fire');
+  else if (enemy) {
+    const tell = enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
+    label('feedback', 'Void Snapper ' + enemy.hp + '/' + invasion.health + ' · ' + tell);
+  }
   else if (warning) label('feedback', 'Get ready to defend your fish');
   else if (state.time >= feedbackUntil) {
     label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'

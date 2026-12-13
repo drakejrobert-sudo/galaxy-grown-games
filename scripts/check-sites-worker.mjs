@@ -23,6 +23,13 @@ for (const path of urls) {
   assert.ok((await response.arrayBuffer()).byteLength > 0, path);
 }
 assert.equal((await request('/art/asteroid.webp')).headers.get('content-type'), 'image/webp');
+const audioAsset = readFileSync(new URL('../dist/server/index.js', import.meta.url), 'utf8')
+  .match(/\/assets\/void-rush-[\w-]+\.mp3/)?.[0];
+assert.ok(audioAsset, 'battle score is in the Worker bundle');
+const score = await request(audioAsset);
+assert.equal(score.status, 200);
+assert.equal(score.headers.get('content-type'), 'audio/mpeg');
+assert.ok((await score.arrayBuffer()).byteLength > 0);
 assert.equal((await request('/assets/missing.js')).status, 404);
 assert.equal(await (await request('/', { method: 'HEAD' })).text(), '');
 const rooms = await worker.fetch(new Request('https://artifact.invalid/api/rooms'), {

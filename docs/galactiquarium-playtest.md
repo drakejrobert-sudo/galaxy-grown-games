@@ -53,3 +53,10 @@ Based on main 5f713a7. Run the checks above and `node scripts/browser-reef-defen
 - Plasma feedback is centered on the aim point, with a short cyan miss and a warmer hit ring. Tap, held fire, the shared cooldown, free misses and invasion behavior are unchanged.
 - Riptide retains its 144 BPM loop and adds a stronger kick, snare and hats, a gated bass riff and a sharper lead. The warning gives synthesis a head start. The calm track still returns after combat.
 - Owner check: compare the pre-fight and combat mix on iPhone Safari (including Mute, Unmute and Silent Mode), and check shot readability in both orientations. Snapper animation and contact-based pursuit are separate refinements and are not included here.
+
+
+### Snapper pursuit and Void Rush
+
+- The five-second invasion warning remains. Follow the Snapper’s open jaws rather than a prey marker or timer. Let one lunge land, then try saving the fish. Compare a missed lunge, the jaw recoil, and clearing the threat before contact. Check readability at phone size.
+- Void Rush uses the first eight bars of the approved original listening draft, exported from the source recording at 166 BPM. The game preloads it during the warning, starts it when the Snapper enters, and returns to Window Seat on defeat or retreat. Check the transition, mute and Silent Mode on physical iPhone Safari; simulated touch checks do not cover its speaker.
+- A synthetic 80-seed, two-fish test with no defensive fire put first contact 2.37–7.53 seconds after arrival (median about 3.7 seconds). This measures the simulation only; reaction time and fairness are still owner playtest checks.

@@ -7,13 +7,6 @@ type Mark = (index: number, p: Point, kind: string, text: string) => HTMLElement
 export function defense(s: Aquarium, mark: Mark, i: number) {
   const e = s.enemy;
   if (e) {
-    const f = s.fish.find(f => f.id === e.target);
-    if (f) {
-      const time = Math.max(0, e.biteAt - s.time);
-      const ring = mark(i++, f, 'prey', '');
-      ring.style.setProperty('--arc', clamp(time / invasion.bite, 0, 1) * 360 + 'deg');
-      mark(i++, { x: f.x, y: Math.max(35, f.y - 55) }, 'bite', Math.ceil(time) + 's');
-    }
     const hp = mark(i++, { x: e.x, y: Math.max(16, e.y - 66) }, 'health', '');
     hp.style.setProperty('--hp', e.hp / invasion.health * 100 + '%');
   }
