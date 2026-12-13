@@ -1,6 +1,6 @@
 import { surfaceNavigation } from '../site-navigation';
 import { defense } from './defense';
-import { invasion, guppy, level, pellet, shop, tank } from './definitions';
+import { invasion, guppy, idol, level, pellet, shop, species, tank } from './definitions';
 import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
@@ -81,7 +81,7 @@ function mark(index: number, p: Point, kind: string, text: string) {
 function draw() {
   let i = 0;
   for (const d of state.food) mark(i++, d, 'pellet', '');
-  for (const d of state.stars) mark(i++, d, d.life < 3 ? 'coin fading' : 'coin', '★');
+  for (const d of state.stars) mark(i++, d, (d.value === idol.income ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''), d.value === idol.income ? '◈' : '★');
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
   i = defense(state, mark, i);
   for (; i < overlay.length; i++) overlay[i].hidden = true;
@@ -138,7 +138,7 @@ function update() {
     get('shop').dataset.snapshot = snapshot;
     updateShop();
   }
-  if (state.ending) label('feedback', state.farewells.length ? 'Starvation · Out of supplies' : 'Guppy eaten · Out of supplies');
+  if (state.ending) label('feedback', state.farewells.length ? 'Starvation · Out of supplies' : 'Fish eaten · Out of supplies');
   else if (enemy) {
     const tell = enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
     label('feedback', 'Void Snapper ' + enemy.hp + '/' + invasion.health + ' · ' + tell);
@@ -146,8 +146,9 @@ function update() {
   else if (warning) label('feedback', 'Get ready to defend your fish');
   else if (state.time >= feedbackUntil) {
     label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'
-      : state.fish.some(f => f.hunger >= guppy.warning) ? 'Feed pale fish with drooping fins!'
-      : 'Tap to feed · ◆ ' + pellet.price + '   /   Catch ★ for ◆ ' + guppy.income);
+      : state.fish.some(f => f.hunger >= species[f.species].warning) ? 'Feed pale fish with drooping fins!'
+      : 'Feed ◆ ' + pellet.price + ' · Collect ★ ' + guppy.income
+        + (state.fish.some(f => f.species === 'idol') ? ' / ◈ ' + idol.income : ''));
   }
 }
 function updateShop() {
@@ -160,11 +161,11 @@ function updateShop() {
     const button = get(item.id) as HTMLButtonElement;
     const { name, price, reason } = offer(state, item);
     button.disabled = !!reason || state.ending;
-    const text = reason === 'Installed' || reason === 'Tank full' ? reason : '◆ ' + price;
-    const hint = item.id === 'food' ? 'Double nutrition' : item.id === 'fish' ? 'Add a baby' : 'Build next part';
+    const text = reason === 'Installed' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
+    const hint = item.id === 'food' ? 'Double nutrition' : item.id === 'fish' ? 'Steady earner' : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
     const html = `<span>${name}</span><em>${hint}</em><b>${text}</b>`;
     if (button.dataset.label !== html) { button.innerHTML = html; button.dataset.label = html; }
-    button.title = reason || (item.id === 'food' ? 'Double nutrition and longer fullness' : name);
+    button.title = reason || (item.id === 'food' ? 'Double nutrition and longer fullness' : item.id === 'idol' ? 'Drops 44 credits as an adult; needs food sooner' : name);
   }
 
 }
@@ -183,7 +184,7 @@ function pause() {
   runtime.stop();
   audio.pause();
   clear();
-  dialog('Aquarium paused', help + ' Enhanced food doubles nutrition. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
+  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Enhanced food doubles nutrition. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
     'Resume', () => {
       if (document.hidden) return;
       modal.close();

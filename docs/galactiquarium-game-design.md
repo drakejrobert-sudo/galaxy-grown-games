@@ -23,15 +23,29 @@ Count each adult once even if it later dies. A mature fish earns roughly two cre
 
 Fish seek pellets from nine hunger seconds, without an overhead indicator. At 30 seconds the guppy goes pale green, droops its fins and slows its tail beat. Actual swimming speed stays unchanged. A bite at the 60-second limit saves it. A starved guppy immediately leaves the school and rolls belly-up with X eyes for two seconds. Loss presentation waits for the farewell. An eaten fish disappears in bubbles instead.
 
-Invasions default on. The Peaceful switch lasts through restart. The following values are provisional. Wait at least 90 seconds from launch or the previous encounter's end and require a living adult. Warn for five seconds while the tank runs normally. The Void Snapper enters from the far side and uses the run seed to choose a living guppy. Guppies initially keep their normal movement. The predator closes the gap, opens its jaws over 0.85 seconds, then lunges in a committed direction and snaps shut. Only jaw contact with its chosen fish during the lunge causes a loss. There is no prey marker or bite countdown. The Snapper recoils after a hit or miss before selecting another target. It withdraws after 25 seconds or if no guppies remain and takes eight hits to defeat. A lethal shot on the contact tick saves the prey.
+Invasions default on. The Peaceful switch lasts through restart. The following values are provisional. Wait at least 90 seconds from launch or the previous encounter's end and require a living adult. Warn for five seconds while the tank runs normally. The Void Snapper enters from the far side and uses the run seed to choose a living fish. Guppies initially keep their normal movement. The predator closes the gap, opens its jaws over 0.85 seconds, then lunges in a committed direction and snaps shut. Only jaw contact with its chosen fish during the lunge causes a loss. There is no prey marker or bite countdown. The Snapper recoils after a hit or miss before selecting another target. It withdraws after 25 seconds or if no fish remain and takes eight hits to defeat. A lethal shot on the contact tick saves the prey.
 
 During combat only swimming, combat and visual effects continue. Aim directly with mouse or touch and hold or drag to sustain fire. Use arrows or WASD with Space or Enter for keyboard play. Shots share a 0.2-second cooldown, cost nothing and grant no currency. Hunger, drops, pellets and shopping resume on exit. The existing recovery budget still decides defeat.
 
 The original procedural Snapper uses the same orthographic view as the school. The warning plays a three-pulse cue. On entry the reef score crossfades to **Void Rush**, the approved original 166 BPM arcade breakbeat. The eight-bar MP3 is the first cycle of the listening draft, prepared on the warning and played locally at reduced game-mix gain. On exit the reef track returns. Shots bloom where the player aims: cool cyan for a miss, and a larger warm ring for a hit. Alert, plasma, impact and victory cues use original oscillator envelopes. Mute and pause affect the entire mix. Only explicit Unmute requests a playback audio session where supported. On iPhone test Silent Mode both ways, including a fresh visit.
 
+## Nebula Idol · Phase 2 prototype
+
+The **Nebula Idol** is an original Moorish idol–inspired fish: an ivory-and-ink wedge, violet edges and a long gold orbital pennant. Its faster hunger and higher growth requirement are the tradeoff for bigger drops, not a replacement for the cheaper starter. It eats the same food and counts toward the same adult goals. Star Guppy values, the 12-slot tank limit and combat timing are unchanged.
+
+| Provisional tuning | Star Guppy | Nebula Idol |
+| --- | ---: | ---: |
+| Purchase price | 100 | 165, unlocked after the first adult |
+| Nutrition to adulthood | 5 | 7 |
+| Urgent hunger / starvation | 30s / 60s | 23s / 44s |
+| Adult drop value | 20 (star) | 44 (prism) |
+| Drop interval | 9–11s | 10–12s |
+
+Try both in Peaceful first to compare feeding and payoff; the Idol is also ordinary prey during an invasion. Prisms use the same credits and collection rules as gold stars, not a separate currency account. A full diet/predator pass is still future work.
+
 ## Species proposals
 
-Only the Star Guppy ships initially. Future definitions add purchase price, hunger rate, food preferences, growth thresholds, swim speed, drop interval and value, health, ability, biome affinity and predator/prey relationships as each system arrives.
+Future definitions may add purchase price, hunger rate, food preferences, growth thresholds, swim speed, drop interval and value, health, ability, biome affinity and predator/prey relationships as each system arrives.
 
 | Species | Role and visual hook |
 | --- | --- |

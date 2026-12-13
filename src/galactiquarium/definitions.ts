@@ -1,8 +1,14 @@
 export const tank = { width: 800, height: 600, floor: 550, margin: 62 };
 export const guppy = {
-  name: 'Star Guppy', cost: 100, max: 12, growth: [2, 5], speed: 56, chase: 156,
+  unlock: 0, name: 'Star Guppy', cost: 100, max: 12, growth: [2, 5], speed: 56, chase: 156,
   hungry: 9, warning: 30, starvation: 60, income: 20, interval: 9, variation: 2,
 };
+export const idol = {
+  unlock: 1, name: 'Nebula Idol', cost: 165, growth: [3, 7], speed: 48, chase: 156,
+  hungry: 7, warning: 23, starvation: 44, income: 44, interval: 10, variation: 2,
+};
+export const species = { guppy, idol };
+export type Species = keyof typeof species;
 export const pellet = { price: 5, max: 5, speed: 44, lifetime: 12, nutrition: 1, enhanced: 2, upgrade: 250 };
 export const star = { max: 32, speed: 54, lifetime: 15 };
 export const level = {
@@ -15,6 +21,7 @@ export const level = {
 };
 export const shop = [
   { id: 'fish', name: guppy.name, price: guppy.cost },
+  { id: 'idol', name: idol.name, price: idol.cost },
   { id: 'food', name: 'Enhanced food', price: pellet.upgrade },
   { id: 'part', name: 'Nova Incubator', price: level.parts[0].price },
 ] as const;

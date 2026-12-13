@@ -22,9 +22,9 @@ export function scene(view: SpaceViewport) {
   const sun = new DirectionalLight(0xfff7e5, 2.1);
   sun.position.set(1, 3, 3);
   view.scene.add(sun, new HemisphereLight(0xfffaff, 0xf4baff, 1.9));
-  const spawn = school(view);
+  const spawn = { guppy: school(view, 'guppy'), idol: school(view, 'idol') };
   const predator = snapper(view);
-  const fish: ReturnType<typeof spawn>[] = [];
+  const pools: Record<keyof typeof spawn, ReturnType<typeof spawn.guppy>[]> = { guppy: [], idol: [] };
   const obj = new Object3D();
   function batch(geometry: ConeGeometry | RingGeometry | SphereGeometry,
     material: MeshStandardMaterial | MeshBasicMaterial, count: number) {
@@ -65,16 +65,18 @@ export function scene(view: SpaceViewport) {
     }
     const t = s.time;
     predator(s);
-    const count = s.fish.length + s.farewells.length;
-    while (fish.length < count) fish.push(spawn());
-    fish.forEach((model, i) => {
-      model.root.visible = i < count;
-      if (s.fish[i]) model.pose(s.fish[i]);
-      else if (i < count) {
-        const last = s.farewells[i - s.fish.length];
-        model.pose(last.fish, Math.max(0, 1 - (last.until - t) / farewell));
-      }
-    });
+    const used = { guppy: 0, idol: 0 };
+    function pose(f: Aquarium['fish'][number], death?: number) {
+      const kind = f.species;
+      const index = used[kind]++;
+      const model = pools[kind][index] ?? (pools[kind][index] = spawn[kind]());
+      model.root.visible = true;
+      model.pose(f, death);
+    }
+    for (const f of s.fish) pose(f);
+    for (const { fish, until } of s.farewells) pose(fish, Math.max(0, 1 - (until - t) / farewell));
+    for (const kind of ['guppy', 'idol'] as const)
+      for (let i = used[kind]; i < pools[kind].length; i++) pools[kind][i].root.visible = false;
     for (let i = 0; i < leaves.count; i++) {
       const h = 12 + i * 71 % 37, x = 16 + i * 43 % 243;
       obj.position.set(i % 2 ? x : tank.width - x, h, -40);

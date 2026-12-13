@@ -1,9 +1,9 @@
-import { farewell, guppy, invasion, level, pellet, shop, star, tank, type Item } from './definitions.ts';
+import { farewell, guppy, invasion, level, pellet, shop, species, star, tank, type Item, type Species } from './definitions.ts';
 
 export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
 export type Fish = Point & {
-  id: number; vx: number; vy: number; target: Point; wander: number;
+  id: number; species: Species; vx: number; vy: number; target: Point; wander: number;
   hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
 type Snapper = Point & {
@@ -25,20 +25,22 @@ export type Aquarium = {
 };
 export const step = 1 / 60;
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-export const stage = (fish: Fish) => guppy.growth.filter(n => fish.growth >= n).length;
-export const ready = (fish: Fish) => fish.hunger >= guppy.hungry;
+export const stage = (fish: Fish) => species[fish.species].growth.filter(n => fish.growth >= n).length;
+export const ready = (fish: Fish) => fish.hunger >= species[fish.species].hungry;
 
 function random(s: Aquarium) {
   s.seed = (Math.imul(s.seed, 1664525) + 1013904223) >>> 0;
   return s.seed / 4294967296;
 }
-function interval(s: Aquarium) { return guppy.interval + guppy.variation * random(s); }
-function addFish(s: Aquarium) {
+function interval(s: Aquarium, kind: Species) {
+  return species[kind].interval + species[kind].variation * random(s);
+}
+function addFish(s: Aquarium, kind: Species = 'guppy') {
   const x = 200 + random(s) * 400;
   const y = 155 + random(s) * 230;
   const turn = s.serial % 2 ? -1 : 1;
-  s.fish.push({ id: ++s.serial, x, y, vx: turn * 40, vy: 0, target: { x, y },
-    wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: guppy.hungry, growth: 0, next: interval(s) });
+  s.fish.push({ id: ++s.serial, species: kind, x, y, vx: turn * 40, vy: 0, target: { x, y },
+    wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: species[kind].hungry, growth: 0, next: interval(s, kind) });
 }
 export function createAquarium(seed: number, peaceful = false): Aquarium {
   const s: Aquarium = { seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
@@ -58,7 +60,8 @@ export function offer(s: Aquarium, item: typeof shop[number]) {
   const part = level.parts[s.parts];
   const name = item.id === 'part' ? part?.name ?? 'Complete' : item.name;
   const price = item.id === 'part' ? part?.price ?? 0 : item.price;
-  const reason = s.enemy ? 'Defending reef' : item.id === 'fish' && s.fish.length >= guppy.max ? 'Tank full'
+  const reason = s.enemy ? 'Defending reef' : (item.id === 'fish' || item.id === 'idol') && s.fish.length >= guppy.max ? 'Tank full'
+    : item.id === 'idol' && s.raised < species.idol.unlock ? 'Raise 1 adult'
     : item.id === 'food' && s.enhanced ? 'Installed'
     : item.id === 'part' && (!part || part.adults > s.raised) ? 'Locked'
     : price > s.credits ? 'Need credits' : '';
@@ -69,11 +72,11 @@ export function buy(s: Aquarium, id: Item) {
   const { reason, price, name } = offer(s, item);
   if (reason || s.ending || s.status !== 'running') return reason;
   s.credits -= price;
-  if (id === 'fish') addFish(s);
+  if (id === 'fish' || id === 'idol') addFish(s, id === 'idol' ? 'idol' : 'guppy');
   if (id === 'food') s.enhanced = true;
   if (id === 'part') s.parts++;
   outcome(s);
-  return name + (id === 'fish' ? ' joined!' : ' installed!');
+  return name + (id === 'fish' || id === 'idol' ? ' joined!' : ' installed!');
 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 function nearest<T extends Point>(items: T[], p: Point, range: number) {
@@ -110,10 +113,12 @@ function outcome(s: Aquarium) {
   const final = level.parts[s.parts];
   if (s.parts === level.parts.length - 1 && s.raised >= final.adults && cash >= final.price) return;
   const balance = cash - (s.fish.length ? 0 : guppy.cost);
-  const best = Math.max(0, ...s.fish.map(f => f.growth));
   const meals = s.food.reduce((n, drop) => n + drop.value, 0)
     + Math.floor(balance / pellet.price) * (s.enhanced ? pellet.enhanced : pellet.nutrition);
-  if (balance < 0 || best + meals < guppy.growth[1]) {
+  const reachable = s.fish.length
+    ? s.fish.some(f => f.growth + meals >= species[f.species].growth[1])
+    : meals >= guppy.growth[1];
+  if (balance < 0 || !reachable) {
     // A final bite can leave living babies without an affordable route to adulthood.
     // Stop all input and warning timers while the loss animation finishes.
     s.enemy = undefined;
@@ -124,6 +129,7 @@ function outcome(s: Aquarium) {
 }
 
 function swim(s: Aquarium, f: Fish) {
+  const profile = species[f.species];
   if (!s.enemy) f.hunger += step;
   f.wander -= step;
   if (f.wander <= 0 || distance(f, f.target) < 35) {
@@ -132,7 +138,7 @@ function swim(s: Aquarium, f: Fish) {
   }
   const food = !s.enemy && ready(f) ? nearest(s.food, f, Infinity) : undefined;
   const goal = food ?? f.target;
-  const scale = (food ? guppy.chase : guppy.speed) / Math.max(20, distance(f, goal));
+  const scale = (food ? profile.chase : profile.speed) / Math.max(20, distance(f, goal));
   let dx = (goal.x - f.x) * scale;
   let dy = (goal.y - f.y) * scale;
   if (!food) {
@@ -149,7 +155,7 @@ function swim(s: Aquarium, f: Fish) {
   f.vy += (dy - f.vy) * blend;
   // Integrate the beat so speed changes never shift earlier cycles. Limit the
   // visual turn independently of steering, with a dead zone near zero velocity.
-  f.phase += step * (6 + Math.min(guppy.chase, Math.hypot(f.vx, f.vy)) / 30);
+  f.phase += step * (6 + Math.min(profile.chase, Math.hypot(f.vx, f.vy)) / 30);
   if (Math.abs(f.vx) > 8) {
     const target = f.vx > 0 ? 0 : -Math.PI;
     f.yaw += clamp((target - f.yaw) * 10, -8, 8) * step;
@@ -161,17 +167,17 @@ function swim(s: Aquarium, f: Fish) {
     s.meals++;
     s.food.splice(s.food.indexOf(food), 1);
     const before = stage(f);
-    f.hunger = -(food.value - 1) * guppy.hungry;
-    f.growth = Math.min(guppy.growth[1], f.growth + food.value);
+    f.hunger = -(food.value - 1) * profile.hungry;
+    f.growth = Math.min(profile.growth[1], f.growth + food.value);
     const after = stage(f);
     if (after === 2 && before < 2) s.raised++;
     effect(s, f, after === before ? '♥' : after === 2 ? 'Adult!' : 'Juvenile!');
   }
-  if (f.hunger >= guppy.starvation) {
+  if (f.hunger >= profile.starvation) {
     s.farewells.push({ fish: f, until: s.time + farewell });
   } else if (stage(f) === 2 && (f.next -= step) <= 0 && s.stars.length < star.max) {
-    s.stars.push({ id: ++s.serial, x: f.x, y: f.y, life: star.lifetime, value: guppy.income });
-    f.next = interval(s);
+    s.stars.push({ id: ++s.serial, x: f.x, y: f.y, life: star.lifetime, value: profile.income });
+    f.next = interval(s, f.species);
   }
 }
 function fall(items: Drop[], speed: number) {
@@ -298,7 +304,7 @@ export function tick(s: Aquarium) {
   fall(s.stars, star.speed);
   // Stable birth order resolves simultaneous claims. Eating wins a tie with starvation.
   for (const f of s.fish) swim(s, f);
-  s.fish = s.fish.filter(f => f.hunger < guppy.starvation);
+  s.fish = s.fish.filter(f => f.hunger < species[f.species].starvation);
   s.food = s.food.filter(d => d.life > 0);
   s.stars = s.stars.filter(d => d.life > 0);
   outcome(s);
