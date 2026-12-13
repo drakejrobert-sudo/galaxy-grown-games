@@ -6,7 +6,7 @@ Build a free standalone aquarium where feeding leads to growth, collecting leads
 
 ## Milestones
 
-Phase 1 is in development. Owner acceptance is separate. Phases 2–5 are proposed and unimplemented.
+Phase 1 is implemented for review. See the [engineering playtest](galactiquarium-playtest.md). Owner acceptance is pending in #155. Phases 2–5 are proposed and unimplemented.
 
 | Phase | Work | Depends on | Acceptance |
 | --- | --- | --- | --- |

@@ -1,0 +1,30 @@
+# Starlight Reef engineering playtest
+
+Implementation 2dca55e based on GitHub main efdaafd. [Engineering #154](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/154) · [Owner playtest #155](https://github.com/drakejrobert-sudo/galaxy-grown-games/issues/155)
+
+## Reproduce
+
+Use Node 22.12+ and npm ci. Run npm test, npm run build, then the Pages and Sites commands from the check workflow. Serve dist/pages at /galaxy-grown-games/ and dist/sites at /. Use separate browser contexts.
+
+```sh
+BASE_URL=http://127.0.0.1:5194/galaxy-grown-games/ CHROME_CHANNEL=chrome node scripts/browser-galactiquarium-check.cjs
+```
+
+PLAYWRIGHT_MODULE can point at an installed Playwright module. QA_OUTPUT selects the screenshot directory. FULL_RUN=1 adds a real-time mouse playthrough using visible markers and buttons. The script intercepts the existing missing favicon and checks console errors during normal gameplay. The intentional WebGL failure has a separate context.
+
+## Evidence
+
+- Node 22.19.0 passed 457 tests including ten new aquarium tests. TypeScript, Vite, both base-path asset checks and the packaged Sites Worker checks passed. The large lazy chunks still trigger Vite size advisories.
+- Chrome 158 on macOS exercised desktop 1180×800 and emulated touch 320×568, 390×844, 844×390 and 568×320. Checks include the Games link, lazy startup, one pellet per tap, keyboard cursor and Space, pause, blur, rotation, restart, overspending defeat, replay, forced context loss and recovery, return to Games and reentry. Disabling WebGL 2 offers retry and exit. A separate restart probe confirmed release of the old WebGL context.
+- A real-time Pages mouse run reached Nova activation in 6m 37s with four adults and 2,720 credits collected. It fed near visible meal cues, bought two fish and enhanced food, picked up stars and installed all three parts without editing state. This used the initial HUD before text and layout refinements. Rules were unchanged. A separate final Sites-client run bought a third baby and lost through neglect at 51 seconds. The starting babies are already hungry. Human completion time remains open.
+- The existing browser polish check passed map and eight station flows. The Flight Deck layout check passed all twelve stations at five sizes including Boarding Party Pilot. These are browser checks, not device acceptance.
+
+## Performance
+
+The Sites game view was 15.49 kB minified / 7.14 kB gzip. Starting the tank added a 4.47 / 2.22 kB runtime and the shared 564.44 / 140.07 kB Three.js viewport. No Phaser launch is required.
+
+Apple M5, Chrome 158 with Metal, initial two-fish scene, 360 animation intervals per viewport. Desktop 1180×800 median 16.7 ms, p95 16.8 ms. Resized 390×844 median 16.7 ms, p95 16.7 ms. Both measured 36 median WebGL draws per frame. These short samples do not establish sustained frame time in a full aquarium or on mobile Safari.
+
+## Owner checks
+
+Record revision, hardware, OS, orientation and controls in #155. Time first adult and first win without assistance. Try missing stars and overspending. Check the food bubbles, urgency cue, upgrade value and whether raising four adults feels rewarding. Rotate while playing, switch apps and resume. Assess a crowded tank on iPhone and iPad Safari. Keep balance provisional until these runs.
