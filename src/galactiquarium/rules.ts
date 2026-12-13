@@ -1,7 +1,8 @@
-import { farewell, guppy, invasion, level, pellet, shop, species, star, tank, type Item, type Species } from './definitions.ts';
+import { chow, nextFoodTier, farewell, guppy, invasion, level, pellet, shop, species, star, tank, type FoodTier, type Item, type Species } from './definitions.ts';
 
 export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
+type Pellet = Drop & { tier: FoodTier };
 export type Fish = Point & {
   id: number; species: Species; vx: number; vy: number; target: Point; wander: number;
   hunger: number; growth: number; next: number; yaw: number; phase: number;
@@ -13,14 +14,14 @@ type Snapper = Point & {
 };
 export type Aquarium = {
   seed: number; serial: number; time: number; credits: number; raised: number;
-  meals: number; collected: number; enhanced: boolean; parts: number;
+  meals: number; collected: number; foodTier: FoodTier; parts: number;
   status: 'running' | 'paused' | 'won' | 'lost';
   nextWarning: number; arrival?: number; enemy?: Snapper;
   shot?: Point & { at: number; hit: boolean };
   bursts: (Point & { until: number; kind: 'eaten' | 'victory' })[];
   farewells: { fish: Fish; until: number }[];
   ending: boolean;
-  fish: Fish[]; food: Drop[]; stars: Drop[];
+  fish: Fish[]; food: Pellet[]; stars: Drop[];
   effects: (Point & { text: string; until: number })[];
 };
 export const step = 1 / 60;
@@ -45,7 +46,7 @@ function addFish(s: Aquarium, kind: Species = 'guppy') {
 export function createAquarium(seed: number, peaceful = false): Aquarium {
   const s: Aquarium = { seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
     nextWarning: peaceful ? Infinity : invasion.calm, bursts: [], farewells: [], ending: false,
-    time: 0, parts: 0, enhanced: false, status: 'running', fish: [], food: [], stars: [], effects: [] };
+    time: 0, parts: 0, foodTier: 0, status: 'running', fish: [], food: [], stars: [], effects: [] };
   for (let i = 0; i < level.fish; i++) {
     addFish(s);
     Object.assign(s.fish[i], { x: 240 + i * 320, y: 230 + i * 100 });
@@ -58,11 +59,12 @@ function effect(s: Aquarium, p: Point, text: string) {
 }
 export function offer(s: Aquarium, item: typeof shop[number]) {
   const part = level.parts[s.parts];
-  const name = item.id === 'part' ? part?.name ?? 'Complete' : item.name;
-  const price = item.id === 'part' ? part?.price ?? 0 : item.price;
+  const upgrade = chow[nextFoodTier(s.foodTier)];
+  const name = item.id === 'part' ? part?.name ?? 'Complete' : item.id === 'food' ? upgrade.name : item.name;
+  const price = item.id === 'part' ? part?.price ?? 0 : item.id === 'food' ? (s.foodTier === 2 ? 0 : upgrade.price) : item.price;
   const reason = s.enemy ? 'Defending reef' : (item.id === 'fish' || item.id === 'idol') && s.fish.length >= guppy.max ? 'Tank full'
     : item.id === 'idol' && s.raised < species.idol.unlock ? 'Raise 1 adult'
-    : item.id === 'food' && s.enhanced ? 'Installed'
+    : item.id === 'food' && s.foodTier === 2 ? 'Max level'
     : item.id === 'part' && (!part || part.adults > s.raised) ? 'Locked'
     : price > s.credits ? 'Need credits' : '';
   return { name, price, reason };
@@ -73,7 +75,7 @@ export function buy(s: Aquarium, id: Item) {
   if (reason || s.ending || s.status !== 'running') return reason;
   s.credits -= price;
   if (id === 'fish' || id === 'idol') addFish(s, id === 'idol' ? 'idol' : 'guppy');
-  if (id === 'food') s.enhanced = true;
+  if (id === 'food') s.foodTier = nextFoodTier(s.foodTier);
   if (id === 'part') s.parts++;
   outcome(s);
   return name + (id === 'fish' || id === 'idol' ? ' joined!' : ' installed!');
@@ -100,9 +102,10 @@ export function interact(s: Aquarium, p: Point, radius: number) {
   if (s.credits < pellet.price) return 'Need more credits';
   if (s.food.length >= pellet.max) return 'Wait for a pellet to clear';
   s.credits -= pellet.price;
+  const food = chow[s.foodTier];
   s.food.push({ id: ++s.serial, x: clamp(p.x, tank.margin, tank.width - tank.margin),
-    y: clamp(p.y, tank.margin, tank.floor), life: pellet.lifetime,
-    value: s.enhanced ? pellet.enhanced : pellet.nutrition });
+    y: clamp(p.y, tank.margin, tank.floor), tier: s.foodTier, life: food.lifetime,
+    value: food.nutrition });
   return '';
 }
 
@@ -114,7 +117,7 @@ function outcome(s: Aquarium) {
   if (s.parts === level.parts.length - 1 && s.raised >= final.adults && cash >= final.price) return;
   const balance = cash - (s.fish.length ? 0 : guppy.cost);
   const meals = s.food.reduce((n, drop) => n + drop.value, 0)
-    + Math.floor(balance / pellet.price) * (s.enhanced ? pellet.enhanced : pellet.nutrition);
+    + Math.floor(balance / pellet.price) * chow[s.foodTier].nutrition;
   const reachable = s.fish.length
     ? s.fish.some(f => f.growth + meals >= species[f.species].growth[1])
     : meals >= guppy.growth[1];

@@ -9,7 +9,14 @@ export const idol = {
 };
 export const species = { guppy, idol };
 export type Species = keyof typeof species;
-export const pellet = { price: 5, max: 5, speed: 44, lifetime: 12, nutrition: 1, enhanced: 2, upgrade: 250 };
+export const pellet = { price: 5, max: 5, speed: 44 };
+export type FoodTier = 0 | 1 | 2;
+export const chow = [
+  { name: 'Basic Pellets', symbol: '●', price: 0, nutrition: 1, lifetime: 12 },
+  { name: 'Boost Pellets', symbol: '◆', price: 250, nutrition: 2, lifetime: 12 },
+  { name: 'Nova Pellets', symbol: '✦', price: 500, nutrition: 3, lifetime: 18 },
+] as const;
+export const nextFoodTier = (tier: FoodTier): 1 | 2 => tier === 0 ? 1 : 2;
 export const star = { max: 32, speed: 54, lifetime: 15 };
 export const level = {
   name: 'Starlight Reef', track: 'windowSeat' as const, credits: 200, fish: 2,
@@ -22,7 +29,7 @@ export const level = {
 export const shop = [
   { id: 'fish', name: guppy.name, price: guppy.cost },
   { id: 'idol', name: idol.name, price: idol.cost },
-  { id: 'food', name: 'Enhanced food', price: pellet.upgrade },
+  { id: 'food', name: chow[1].name, price: chow[1].price },
   { id: 'part', name: 'Nova Incubator', price: level.parts[0].price },
 ] as const;
 export type Item = typeof shop[number]['id'];

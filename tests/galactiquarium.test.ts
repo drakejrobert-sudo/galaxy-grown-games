@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buy, clock, createAquarium, defend, interact, offer, ready, stage, step, tick } from '../src/galactiquarium/rules.ts';
-import { guppy, idol, invasion, pellet, shop, tank } from '../src/galactiquarium/definitions.ts';
+import { chow, guppy, idol, invasion, pellet, shop, tank } from '../src/galactiquarium/definitions.ts';
 
 function run(seconds: number, collectEvery = 1, expand = true) {
   const s = createAquarium(101, true);
@@ -11,7 +11,7 @@ function run(seconds: number, collectEvery = 1, expand = true) {
       const f = s.fish.find(ready);
       if (f && !s.food.length) interact(s, f, 30);
       if (expand && s.fish.length < 4 && s.credits >= 150) buy(s, 'fish');
-      if (s.credits >= 300 && !s.enhanced) buy(s, 'food');
+      if (s.credits >= 300 && s.foodTier === 0) buy(s, 'food');
       if (s.credits >= 350) buy(s, 'part');
     }
     tick(s);
@@ -68,10 +68,9 @@ test('meal takes priority over starvation and expiry, first fish wins tied claim
 test('shop respects price, upgrade, capacity and objective locks', () => {
   const s = createAquarium(7);
   buy(s, 'food');
-  assert.equal(s.enhanced, false);
+  assert.equal(s.foodTier, 0);
   s.credits = 2000;
   buy(s, 'part');
-  buy(s, 'food');
   buy(s, 'food');
   assert.equal(s.credits, 1750);
   interact(s, s.fish[0], 20);
@@ -129,7 +128,7 @@ test('wasteful, attentive and delayed collection strategies have distinct outcom
   assert.equal(s.status, 'lost');
   const a = run(600), b = run(900, 20);
   assert.equal(a.status, 'won');
-  assert.ok(a.enhanced && a.raised >= 4);
+  assert.ok(a.foodTier > 0 && a.raised >= 4);
   assert.equal(b.status, 'won');
   assert.ok(b.time > a.time);
   assert.equal(run(600, 1, false).parts, 1);
@@ -254,7 +253,7 @@ test('first warning needs a living adult, takes five seconds and respects pause 
 
 test('defense freezes economy and hunger, misses are free and held shots share a cooldown', () => {
   const s = invaded(), e = s.enemy!;
-  s.food.push({ id: 21, x: e.x, y: e.y, life: 1, value: 1 });
+  s.food.push({ id: 21, x: e.x, y: e.y, life: 1, value: 1, tier: 0 });
   s.stars.push({ id: 22, x: e.x, y: e.y, life: 1, value: 20 });
   const economy = () => [s.credits, s.food, s.stars, s.fish.map(f => [f.hunger, f.next])];
   const before = structuredClone(economy());
@@ -430,7 +429,7 @@ test('Nebula Idol reaches adulthood through food and drops collectible premium c
   buy(s, 'idol');
   const fish = s.fish.at(-1)!;
   for (const f of s.fish.slice(0, 2)) f.hunger = 0;
-  s.enhanced = true;
+  s.foodTier = 1;
   fish.growth = 5;
   interact(s, fish, 22);
   tick(s);
@@ -473,7 +472,7 @@ test('a mixed reef can grow through an idol without changing starter pricing', (
         boughtIdol = buy(s, 'idol') === 'Nebula Idol joined!';
       }
       if (boughtIdol && s.fish.length < 4 && s.credits >= 160) buy(s, 'fish');
-      if (s.credits >= 310 && !s.enhanced) buy(s, 'food');
+      if (s.credits >= 310 && s.foodTier === 0) buy(s, 'food');
       if (s.credits >= 350) buy(s, 'part');
     }
     tick(s);
@@ -481,4 +480,59 @@ test('a mixed reef can grow through an idol without changing starter pricing', (
   assert.equal(boughtIdol, true);
   assert.equal(s.status, 'won');
   assert.ok(s.fish.some(f => f.species === 'idol' && stage(f) === 2));
+});
+
+test('food upgrades are sequential, cap at Nova, and leave already dropped pellets intact', () => {
+  const s = createAquarium(23, true);
+  const entry = shop.find(item => item.id === 'food')!;
+  s.credits = 755;
+  const far = { x: 700, y: 100 };
+  interact(s, far, 0);
+  assert.equal(offer(s, entry).price, 250);
+  assert.equal(buy(s, 'food'), 'Boost Pellets installed!');
+  assert.equal(offer(s, entry).price, 500);
+  assert.equal(offer(s, entry).reason, '');
+  interact(s, far, 0);
+  assert.equal(buy(s, 'food'), 'Need credits');
+  s.credits += 10;
+  assert.equal(buy(s, 'food'), 'Nova Pellets installed!');
+  interact(s, far, 0);
+  assert.equal(s.credits, 0);
+  assert.equal(buy(s, 'food'), 'Max level');
+  assert.equal(s.foodTier, 2);
+  assert.deepEqual(s.food.map(({ tier, life, value }) => [tier, life, value]),
+    [[0, 12, 1], [1, 12, 2], [2, 18, 3]]);
+  assert.equal(createAquarium(23).foodTier, 0);
+});
+test('Nova feeding advances growth faster and extends fullness without converting older food', () => {
+  const s = createAquarium(23, true);
+  s.credits = 900;
+  buy(s, 'food');
+  const f = s.fish[0];
+  const other = s.fish[1];
+  other.hunger = 0;
+  interact(s, f, 0);
+  buy(s, 'food');
+  tick(s);
+  assert.equal(f.growth, 2);
+  assert.equal(f.hunger, -guppy.hungry);
+  f.hunger = guppy.hungry;
+  interact(s, f, 0);
+  tick(s);
+  assert.equal(f.growth, 5);
+  assert.equal(f.hunger, -2 * guppy.hungry);
+  assert.equal(stage(f), 2);
+  assert.equal(s.raised, 1);
+});
+test('Nova pellets stay collectible in the water longer without raising the pellet cap', () => {
+  const s = createAquarium(21, true);
+  s.foodTier = 2;
+  s.fish.forEach(f => { f.hunger = -100; });
+  const p = { x: 100, y: 100 };
+  for (let i = 0; i < pellet.max; i++) interact(s, p, 0);
+  assert.equal(interact(s, p, 0), 'Wait for a pellet to clear');
+  for (let i = 0; i < 60 * (chow[0].lifetime + 1); i++) tick(s);
+  assert.equal(s.food.length, pellet.max);
+  for (let i = 0; i < 60 * 6; i++) tick(s);
+  assert.equal(s.food.length, 0);
 });

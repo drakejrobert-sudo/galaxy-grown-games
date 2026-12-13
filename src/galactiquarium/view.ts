@@ -1,6 +1,6 @@
 import { surfaceNavigation } from '../site-navigation';
 import { defense } from './defense';
-import { invasion, guppy, idol, level, pellet, shop, species, tank } from './definitions';
+import { chow, nextFoodTier, invasion, guppy, idol, level, pellet, shop, species, tank } from './definitions';
 import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
@@ -80,7 +80,7 @@ function mark(index: number, p: Point, kind: string, text: string) {
 }
 function draw() {
   let i = 0;
-  for (const d of state.food) mark(i++, d, 'pellet', '');
+  for (const d of state.food) mark(i++, d, 'pellet pellet-' + d.tier, '');
   for (const d of state.stars) mark(i++, d, (d.value === idol.income ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''), d.value === idol.income ? '◈' : '★');
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
   i = defense(state, mark, i);
@@ -133,7 +133,7 @@ function update() {
   if (state.arrival !== undefined)
     label('alert', 'Void Snapper in ' + Math.ceil(state.arrival - state.time) + 's');
   draw();
-  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.enhanced, combat, state.ending].join();
+  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.foodTier, combat, state.ending].join();
   if (get('shop').dataset.snapshot !== snapshot) {
     get('shop').dataset.snapshot = snapshot;
     updateShop();
@@ -147,7 +147,7 @@ function update() {
   else if (state.time >= feedbackUntil) {
     label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'
       : state.fish.some(f => f.hunger >= species[f.species].warning) ? 'Feed pale fish with drooping fins!'
-      : 'Feed ◆ ' + pellet.price + ' · Collect ★ ' + guppy.income
+      : chow[state.foodTier].symbol + ' ' + chow[state.foodTier].name + ' ' + pellet.price + ' · Collect ★ ' + guppy.income
         + (state.fish.some(f => f.species === 'idol') ? ' / ◈ ' + idol.income : ''));
   }
 }
@@ -161,11 +161,18 @@ function updateShop() {
     const button = get(item.id) as HTMLButtonElement;
     const { name, price, reason } = offer(state, item);
     button.disabled = !!reason || state.ending;
-    const text = reason === 'Installed' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
-    const hint = item.id === 'food' ? 'Double nutrition' : item.id === 'fish' ? 'Steady earner' : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
-    const html = `<span>${name}</span><em>${hint}</em><b>${text}</b>`;
+    const text = reason === 'Max level' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
+    const nextTier = nextFoodTier(state.foodTier);
+    const current = chow[state.foodTier], next = chow[nextTier];
+    const foodHint = state.foodTier === 2 ? '3× nutrition · lasts longer' : next.nutrition + '× nutrition · ' + ['Basic', 'Boost'][state.foodTier] + ' active';
+    const hint = item.id === 'food' ? foodHint : item.id === 'fish' ? 'Steady earner'
+      : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
+    const swatch = item.id === 'food' ? '<i aria-hidden="true" class="food-icon pellet-' + nextTier + '"></i>' : '';
+    const html = `<span>${swatch}${name}</span><em>${hint}</em><b>${text}</b>`;
     if (button.dataset.label !== html) { button.innerHTML = html; button.dataset.label = html; }
-    button.title = reason || (item.id === 'food' ? 'Double nutrition and longer fullness' : item.id === 'idol' ? 'Drops 44 credits as an adult; needs food sooner' : name);
+    button.title = item.id === 'food'
+      ? current.name + ' active. ' + (state.foodTier === 2 ? 'Fully upgraded.' : next.name + ' gives ' + next.nutrition + '× nutrition' + (state.foodTier === 1 ? ', keeps fish full longer, and stays in the water 6 seconds longer.' : ' and keeps fish full longer.'))
+      : reason || (item.id === 'idol' ? 'Drops 44 credits as an adult; needs food sooner' : name);
   }
 
 }
@@ -184,7 +191,7 @@ function pause() {
   runtime.stop();
   audio.pause();
   clear();
-  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Enhanced food doubles nutrition. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
+  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Basic food is a pink round pellet. Boost food is a cyan diamond with double nutrition. Nova food is a gold star with triple nutrition and stays in the water six seconds longer. Higher nutrition speeds up growth and keeps fish full longer. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
     'Resume', () => {
       if (document.hidden) return;
       modal.close();

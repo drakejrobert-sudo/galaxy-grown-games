@@ -13,11 +13,15 @@ Tap open water near fish to drop food, then collect falling stars before they di
 | 200 credits, two babies, 100 per extra fish, 12 slots | Grow early or keep a feeding reserve |
 | 5 per pellet, five active, 12 seconds of life | Aim near hungry fish and avoid waste |
 | Juvenile at two nutrition, adult at five | Show early change before the first payoff |
-| Enhanced food costs 250 once | Double nutrition and stretch the feeding window |
+| Boost food costs 250; Nova food costs 500 after Boost | Increase growth and stretch the feeding window |
 | Adult drops 20 every 9–11 seconds, 15 seconds to collect | Balance attention between fish and the floor |
 | Shell 300 after two adults, core 600 after three, matrix 1,000 after four | Spend income on a larger school and complete the Nova Incubator |
 
 Count each adult once even if it later dies. A mature fish earns roughly two credits per second before costs. Four produce about eight. At 75% collection, 1,900 credits takes over five minutes at that rate, plus growth, food and purchases. Measure first adulthood, missed stars, extra purchases and completion time before tuning. Target 5–10 minutes for a new player. Each purchase builds on the tank floor. The glass shell appears first. The stellar core lights the reef, then the hatching matrix crowns the core with a constellation. Victory preserves a picture of the completed reef with a mystery silhouette. Defeat requires no remaining path to income or victory, including cash on the floor and food in the water. Explain the loss and offer immediate replay.
+
+### Food upgrades
+
+A new run starts with pink round **Basic Pellets** (1 nutrition, 12 seconds in the water). Pay 250 credits for cyan diamond **Boost Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for gold star **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. The shop previews the next shape and the footer identifies the current food.
 
 ## Defend the Reef · Phase 2A
 
