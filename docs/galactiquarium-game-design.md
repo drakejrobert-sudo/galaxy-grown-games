@@ -6,7 +6,7 @@ A free, single-player aquarium game for short, repeatable sessions. Start with t
 
 The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Basic food falls as small coral flakes, income is a golden star, and a fish that urgently needs food turns pale green and droops its fins. Movement, shape and text supplement color.
 
-Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run.
+Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run. How to play opens a separate guide from the start or pause screen. Returning from the guide leaves the tank paused until Resume.
 
 | Provisional tuning | Purpose |
 | --- | --- |

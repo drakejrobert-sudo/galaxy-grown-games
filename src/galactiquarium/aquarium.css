@@ -78,6 +78,17 @@ dialog { max-width:min(92vw,480px); max-height:94dvh; padding:26px; border:1px s
 dialog::backdrop { background:#030823cf }
 dialog button { margin:6px }
 dialog h2 { font-size:34px }
+.start-actions,.pause-actions { display:flex; flex-wrap:wrap; gap:8px }
+.start-actions { margin-block:8px }
+.pause-actions { justify-content:center }
+.pause-actions button { margin:0 }
+dialog[data-screen="pause"] { width:min(92vw,365px) }
+dialog[data-screen="guide"] { width:min(92vw,480px) }
+.guide-body { overflow:auto; max-height:min(50dvh,420px); text-align:left; padding:4px 10px; overscroll-behavior:contain }
+.guide-body h3 { color:var(--mint); font-size:1rem; margin:12px 0 4px }
+.guide-body h3:first-child { margin-top:0 }
+.guide-body p { margin:0 0 12px; line-height:1.45 }
+@media(max-width:760px) { .start-actions { justify-content:center } }
 @media(max-width:760px) {
   #start main { grid-template-columns:auto; text-align:center; gap:24px; align-content:center }
   #cover { width:min(75vw,36vh); margin:auto }
