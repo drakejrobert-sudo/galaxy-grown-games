@@ -47,9 +47,9 @@ footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px;
 .pellet-1 { width:max(13px,2.4cqw); aspect-ratio:1; border:0; border-radius:0;
   clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
   background:radial-gradient(circle,#fff 5%,#87fff3 42%,#00cfe4 70%) }
-.pellet-2 { width:max(16px,2.9cqw); aspect-ratio:1; border:0; border-radius:0;
-  clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%);
-  background:radial-gradient(circle,#fff 5%,#ffe78c 40%,#ffb32f 73%) }
+.pellet-2 { width:max(19px,3.4cqw); aspect-ratio:1.7; border:1px solid #d9ffe3; border-radius:999px;
+  background:linear-gradient(90deg,#60f49d 0 44%,#254f51 44% 56%,#b9ff75 56% 100%);
+  box-shadow:0 0 7px #49ef8c }
 .food-icon { display:inline-block; width:12px; margin-right:4px; vertical-align:-1px }
 .fading { opacity:.65 }
 .effect { font-size:clamp(15px,2.4cqw,27px); text-shadow:0 2px 4px #07112c; color:#fff7ac }

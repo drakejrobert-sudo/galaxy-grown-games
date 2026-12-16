@@ -191,7 +191,7 @@ function pause() {
   runtime.stop();
   audio.pause();
   clear();
-  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Basic food is a pink round pellet. Boost food is a cyan diamond with double nutrition. Nova food is a gold star with triple nutrition and stays in the water six seconds longer. Higher nutrition speeds up growth and keeps fish full longer. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
+  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Basic food is a pink round pellet. Boost food is a cyan diamond with double nutrition. Nova food is a two-tone green capsule with triple nutrition and stays in the water six seconds longer. Higher nutrition speeds up growth and keeps fish full longer. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
     'Resume', () => {
       if (document.hidden) return;
       modal.close();

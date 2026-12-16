@@ -21,7 +21,7 @@ Count each adult once even if it later dies. A mature fish earns roughly two cre
 
 ### Food upgrades
 
-A new run starts with pink round **Basic Pellets** (1 nutrition, 12 seconds in the water). Pay 250 credits for cyan diamond **Boost Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for gold star **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. The shop previews the next shape and the footer identifies the current food.
+A new run starts with pink round **Basic Pellets** (1 nutrition, 12 seconds in the water). Pay 250 credits for cyan diamond **Boost Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for two-tone green capsule **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. The shop previews the next shape and the footer identifies the current food.
 
 ## Defend the Reef · Phase 2A
 
