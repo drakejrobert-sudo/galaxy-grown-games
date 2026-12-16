@@ -119,6 +119,13 @@ async function play(page, snap) {
       assert.equal(await page.locator('#count').textContent(), '2 fish');
       assert.equal(await page.locator('#marks .meal').count(), 0);
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth && document.body.scrollHeight <= innerHeight));
+      assert.ok(await page.evaluate(() => ['#feedback', '#tank', ...Array.from(
+        document.querySelectorAll('#shop button'), el => '#' + el.id
+      )].every(selector => {
+        const r = document.querySelector(selector).getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0
+          && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5;
+      })), 'the full tank, shop and status line fit in the viewport');
       if (process.env.FULL_RUN && !touch) {
         await play(page, snap);
         await click('#continue');

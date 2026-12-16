@@ -138,6 +138,13 @@ dialog[data-screen="guide"] { width:min(92vw,480px) }
   #start h1 { margin:6px auto }
   #cover { width:min(60vw,29dvh) }
 }
+/* Two shop rows leave room for the feedback line on short landscape phones. */
+@media (max-height:370px) and (min-width:541px) and (orientation:landscape) {
+  #game { grid-template-columns:minmax(0,1fr) 208px; grid-template-rows:auto minmax(0,1fr) auto;
+    padding-block:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom)) }
+  #shop { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #shop button { flex-direction:column; align-items:flex-start; justify-content:space-between; min-height:44px; gap:3px }
+}
 @media (max-height:370px) and (orientation:landscape) {
   #start nav { padding:0 }
   #start main { min-height:calc(100dvh - 44px); gap:12px; padding-block:4px }
