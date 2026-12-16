@@ -12,8 +12,8 @@ export type Species = keyof typeof species;
 export const pellet = { price: 5, max: 5, speed: 44 };
 export type FoodTier = 0 | 1 | 2;
 export const chow = [
-  { name: 'Basic Flakes', symbol: '≋', price: 0, nutrition: 1, lifetime: 12 },
-  { name: 'Boost Pellets', symbol: '●', price: 250, nutrition: 2, lifetime: 12 },
+  { name: 'Space Flakes', symbol: '≋', price: 0, nutrition: 1, lifetime: 12 },
+  { name: 'Galactic Pellets', symbol: '●', price: 250, nutrition: 2, lifetime: 12 },
   { name: 'Nova Pellets', symbol: '▬', price: 500, nutrition: 3, lifetime: 18 },
 ] as const;
 export const nextFoodTier = (tier: FoodTier): 1 | 2 => tier === 0 ? 1 : 2;

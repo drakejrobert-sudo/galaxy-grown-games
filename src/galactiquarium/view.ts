@@ -4,6 +4,7 @@ import { chow, nextFoodTier, invasion, guppy, idol, level, pellet, shop, species
 import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
+import { flakeVisual } from './flake-visual';
 import { reef } from './reef';
 import type { mount } from './runtime';
 import './aquarium.css';
@@ -71,7 +72,7 @@ const overlay: HTMLElement[] = [];
 function mark(index: number, p: Point, kind: string, text: string) {
   if (!overlay[index]) overlay.push(marks.appendChild(document.createElement('i')));
   const el = overlay[index];
-  el.className = kind;
+  if (el.className !== kind) el.className = kind;
   if (el.textContent !== text) el.textContent = text;
   el.style.left = p.x / tank.width * 100 + '%';
   el.style.top = p.y / tank.height * 100 + '%';
@@ -80,7 +81,15 @@ function mark(index: number, p: Point, kind: string, text: string) {
 }
 function draw() {
   let i = 0;
-  for (const d of state.food) mark(i++, d, 'pellet pellet-' + d.tier, '');
+  for (const d of state.food) {
+    const el = mark(i++, d, 'pellet pellet-' + d.tier, '');
+    if (d.tier !== 0) continue;
+    const { sway, tilt, spread, opacity } = flakeVisual(d.id, d.y, d.life);
+    el.style.setProperty('--flake-sway', sway + 'cqw');
+    el.style.setProperty('--flake-tilt', tilt + 'deg');
+    el.style.setProperty('--flake-spread', spread + 'px');
+    el.style.setProperty('--flake-opacity', String(opacity));
+  }
   for (const d of state.stars) mark(i++, d, (d.value === idol.income ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''), d.value === idol.income ? '◈' : '★');
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
   i = defense(state, mark, i);
@@ -164,7 +173,7 @@ function updateShop() {
     const text = reason === 'Max level' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
     const nextTier = nextFoodTier(state.foodTier);
     const current = chow[state.foodTier], next = chow[nextTier];
-    const foodHint = state.foodTier === 2 ? '3× nutrition · lasts longer' : next.nutrition + '× nutrition · ' + ['Basic', 'Boost'][state.foodTier] + ' active';
+    const foodHint = state.foodTier === 2 ? '3× nutrition · lasts longer' : next.nutrition + '× nutrition · ' + (state.foodTier === 0 ? 'Space Flakes' : 'Galactic Pellets') + ' active';
     const hint = item.id === 'food' ? foodHint : item.id === 'fish' ? 'Steady earner'
       : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
     const swatch = item.id === 'food' ? '<i aria-hidden="true" class="food-icon pellet-' + nextTier + '"></i>' : '';
@@ -191,7 +200,7 @@ function pause() {
   runtime.stop();
   audio.pause();
   clear();
-  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Basic food drops as coral-colored flakes. Boost food is a solid teal pellet with double nutrition. Nova food is a two-tone green capsule with triple nutrition and stays in the water six seconds longer. Higher nutrition speeds up growth and keeps fish full longer. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
+  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Space Flakes flutter as they fall. Galactic Pellets are solid teal and have double nutrition. Nova food is a two-tone green capsule with triple nutrition and stays in the water six seconds longer. Higher nutrition speeds up growth and keeps fish full longer. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
     'Resume', () => {
       if (document.hidden) return;
       modal.close();

@@ -42,12 +42,17 @@ footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px;
 #canvas,#marks { position:absolute; inset:0; pointer-events:none }
 #marks i,.cursor { position:absolute; transform:translate(-50%,-50%); font-style:normal; pointer-events:none; text-align:center; font-weight:900 }
 .cursor { width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px #151542 }
-.pellet-0 { width:max(15px,2.5cqw); aspect-ratio:1; filter:drop-shadow(0 1px 2px #3e163e) }
-.pellet-0::before,.pellet-0::after { content:""; position:absolute; background:#ff966b }
-.pellet-0::before { inset:4% 32% 36% 3%; clip-path:polygon(0 19%,88% 0,100% 66%,32% 100%);
-  background:linear-gradient(145deg,#fff0bf,#ff996d 63%,#cf4f66) }
-.pellet-0::after { inset:51% 2% 3% 52%; clip-path:polygon(22% 0,100% 23%,76% 100%,0 70%);
-  background:linear-gradient(150deg,#ffc583,#ff795f 80%) }
+.pellet-0 { width:max(15px,2.5cqw); aspect-ratio:1; opacity:var(--flake-opacity,1) }
+.pellet-0::before,.pellet-0::after { content:""; position:absolute; background-size:100% 100%; background-repeat:no-repeat }
+.pellet-0::before { inset:4% 32% 36% 3%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23ff9b70' d='M1 3 10 1 11 8 4 11Z'/%3E%3Cpath fill='%23ffe5b0' d='M1 3 10 1 8 4 3 5Z'/%3E%3C/svg%3E") }
+.pellet-0::after { inset:51% 2% 3% 52%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='%23ff845f' d='M3 1 11 3 9 11 1 8Z'/%3E%3Cpath fill='%23ffc583' d='M3 1 11 3 9 5 2 4Z'/%3E%3C/svg%3E") }
+@media(prefers-reduced-motion:no-preference) {
+  #marks .pellet-0 { transform:translate(calc(-50% + var(--flake-sway,0px)),-50%) }
+  .pellet-0::before { transform:translateX(calc(-1 * var(--flake-spread,0px))) rotate(var(--flake-tilt,0deg)) }
+  .pellet-0::after { transform:translateX(var(--flake-spread,0px)) rotate(calc(-1.4 * var(--flake-tilt,0deg))) }
+}
 .coin { font-size:clamp(25px,5cqw,56px); color:#fff399; -webkit-text-stroke:1px #ffae19; text-shadow:0 3px #db7425,0 0 10px orange,0 0 20px #ffba20; line-height:1 }
 .pellet-1 { width:max(16px,2.9cqw); aspect-ratio:1.18; border:1px solid #9deee7; border-radius:45% 45% 40% 40%;
   background:radial-gradient(ellipse at 35% 29%,#8be1d9 5%,#4bb9b1 29%,#237a77 64%,#18494c 95%);
@@ -163,6 +168,7 @@ dialog:has(canvas) p { margin:6px 0 }
   @keyframes warn { to { box-shadow:0 0 0 3px #ffda81,0 0 28px #ffaa55 } }
 }
 .combat .coin,.combat .pellet { opacity:.28 }
+.combat .pellet-0 { opacity:calc(.28 * var(--flake-opacity,1)) }
 .combat .cursor { border-color:#8ffaff }
 .health { width:14%; height:9px; border:2px solid #170d36; border-radius:8px; background:linear-gradient(90deg,#dbff61 var(--hp),#48134d 0) }
 #marks .plasma {
