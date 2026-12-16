@@ -42,11 +42,16 @@ footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px;
 #canvas,#marks { position:absolute; inset:0; pointer-events:none }
 #marks i,.cursor { position:absolute; transform:translate(-50%,-50%); font-style:normal; pointer-events:none; text-align:center; font-weight:900 }
 .cursor { width:32px; height:32px; border-radius:50%; border:3px solid white; box-shadow:0 0 0 2px #151542 }
-.pellet { width:max(10px,1.9cqw); aspect-ratio:1; border-radius:50%; background:#ff478f; border:2px solid #ffeddb; box-shadow:0 0 10px #ff7ed3 }
+.pellet-0 { width:max(15px,2.5cqw); aspect-ratio:1; filter:drop-shadow(0 1px 2px #3e163e) }
+.pellet-0::before,.pellet-0::after { content:""; position:absolute; background:#ff966b }
+.pellet-0::before { inset:4% 32% 36% 3%; clip-path:polygon(0 19%,88% 0,100% 66%,32% 100%);
+  background:linear-gradient(145deg,#fff0bf,#ff996d 63%,#cf4f66) }
+.pellet-0::after { inset:51% 2% 3% 52%; clip-path:polygon(22% 0,100% 23%,76% 100%,0 70%);
+  background:linear-gradient(150deg,#ffc583,#ff795f 80%) }
 .coin { font-size:clamp(25px,5cqw,56px); color:#fff399; -webkit-text-stroke:1px #ffae19; text-shadow:0 3px #db7425,0 0 10px orange,0 0 20px #ffba20; line-height:1 }
-.pellet-1 { width:max(13px,2.4cqw); aspect-ratio:1; border:0; border-radius:0;
-  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
-  background:radial-gradient(circle,#fff 5%,#87fff3 42%,#00cfe4 70%) }
+.pellet-1 { width:max(16px,2.9cqw); aspect-ratio:1.18; border:1px solid #9deee7; border-radius:45% 45% 40% 40%;
+  background:radial-gradient(ellipse at 35% 29%,#8be1d9 5%,#4bb9b1 29%,#237a77 64%,#18494c 95%);
+  box-shadow:inset 0 -2px 0 #123f49,0 1px 3px #0b243d }
 .pellet-2 { width:max(19px,3.4cqw); aspect-ratio:1.7; border:1px solid #d9ffe3; border-radius:999px;
   background:linear-gradient(90deg,#60f49d 0 44%,#254f51 44% 56%,#b9ff75 56% 100%);
   box-shadow:0 0 7px #49ef8c }

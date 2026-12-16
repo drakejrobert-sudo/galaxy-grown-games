@@ -4,7 +4,7 @@ A free, single-player aquarium game for short, repeatable sessions. Start with t
 
 ## Starlight Reef
 
-The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Pellets are small and pink, income is a golden star, and a fish that urgently needs food turns pale green and droops its fins. Movement, shape and text supplement color.
+The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Basic food falls as small coral flakes, income is a golden star, and a fish that urgently needs food turns pale green and droops its fins. Movement, shape and text supplement color.
 
 Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run.
 
@@ -21,7 +21,7 @@ Count each adult once even if it later dies. A mature fish earns roughly two cre
 
 ### Food upgrades
 
-A new run starts with pink round **Basic Pellets** (1 nutrition, 12 seconds in the water). Pay 250 credits for cyan diamond **Boost Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for two-tone green capsule **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. The shop previews the next shape and the footer identifies the current food.
+A new run starts with coral **Basic Flakes** (1 nutrition, 12 seconds in the water). Pay 250 credits for solid teal **Boost Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for two-tone green capsule **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. The shop previews the next shape and the footer identifies the current food.
 
 ## Defend the Reef · Phase 2A
 
