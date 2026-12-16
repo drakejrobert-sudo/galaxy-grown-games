@@ -4,16 +4,16 @@ A free, single-player aquarium game for short, repeatable sessions. Start with t
 
 ## Starlight Reef
 
-The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Pellets are small and pink, income is a golden star, and a fish that urgently needs food turns pale green and droops its fins. Movement, shape and text supplement color.
+The first tank is an orbital nursery. A cool blue planet and distant lights beyond the glass contrast with a warm living foreground. Soft beams fall across the floor, fans of alien kelp and glowing crystals. Keep open water clear for interaction. Star Guppies have bright eyes, a forked, waving tail, speckles that become a constellation and a broader silhouette with each stage. Basic food falls as small coral flakes, income is a golden star, and a fish that urgently needs food turns pale green and droops its fins. Movement, shape and text supplement color.
 
-Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run.
+Tap open water near fish to drop food, then collect falling stars before they disappear. One action buys at most one pellet. Arrow keys or WASD move a cursor, Space or Enter acts, Tab reaches purchases, P or Escape pauses. Switching away freezes time. No offline starvation. Restart discards this run. How to play opens a separate guide from the start or pause screen. Returning from the guide leaves the tank paused until Resume.
 
 | Provisional tuning | Purpose |
 | --- | --- |
 | 200 credits, two babies, 100 per extra fish, 12 slots | Grow early or keep a feeding reserve |
 | 5 per pellet, five active, 12 seconds of life | Aim near hungry fish and avoid waste |
 | Juvenile at two nutrition, adult at five | Show early change before the first payoff |
-| Boost food costs 250; Nova food costs 500 after Boost | Increase growth and stretch the feeding window |
+| Galactic food costs 250; Nova food costs 500 after Galactic | Increase growth and stretch the feeding window |
 | Adult drops 20 every 9–11 seconds, 15 seconds to collect | Balance attention between fish and the floor |
 | Shell 300 after two adults, core 600 after three, matrix 1,000 after four | Spend income on a larger school and complete the Nova Incubator |
 
@@ -21,7 +21,7 @@ Count each adult once even if it later dies. A mature fish earns roughly two cre
 
 ### Food upgrades
 
-A new run starts with pink round **Basic Pellets** (1 nutrition, 12 seconds in the water). Pay 250 credits for cyan diamond **Boost Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for gold star **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. The shop previews the next shape and the footer identifies the current food.
+A new run starts with coral **Space Flakes** (1 nutrition, 12 seconds in the water). Pay 250 credits for solid teal **Galactic Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for two-tone green capsule **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. Space Flakes flutter as they fall and fade at expiration; this does not alter the feeding rules. The shop previews the next shape and the footer identifies the current food.
 
 ## Defend the Reef · Phase 2A
 

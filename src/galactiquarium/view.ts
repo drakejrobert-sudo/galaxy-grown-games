@@ -4,6 +4,7 @@ import { chow, nextFoodTier, invasion, guppy, idol, level, pellet, shop, species
 import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
+import { flakeVisual } from './flake-visual';
 import { reef } from './reef';
 import type { mount } from './runtime';
 import './aquarium.css';
@@ -30,7 +31,8 @@ app.innerHTML = `<section id="start">
   <small>✦ &nbsp; ${level.name}</small><h1>Galacti<span>quarium</span></h1>
   <p>${help}</p>
   <label class="peace"><input type="checkbox" role="switch" id="peaceful"> Peaceful mode · No invasions</label>
-  <button id="startRun" class="primary">Start aquarium</button>
+  <div class="start-actions"><button id="startRun" class="primary">Start aquarium</button>
+  <button id="startGuide">How to play</button></div>
   ${back}</article></main></section>
   <main id="game" hidden>
     <header><strong>✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
@@ -46,7 +48,7 @@ app.innerHTML = `<section id="start">
     </aside>
     <footer role="status" id="feedback"></footer>
   </main>
-  <dialog></dialog>`;
+  <dialog aria-labelledby="aquarium-dialog-title"></dialog>`;
 get('cover').prepend(reef());
 const modal = app.querySelector('dialog')!;
 const audio = soundtrack(level.track);
@@ -71,7 +73,7 @@ const overlay: HTMLElement[] = [];
 function mark(index: number, p: Point, kind: string, text: string) {
   if (!overlay[index]) overlay.push(marks.appendChild(document.createElement('i')));
   const el = overlay[index];
-  el.className = kind;
+  if (el.className !== kind) el.className = kind;
   if (el.textContent !== text) el.textContent = text;
   el.style.left = p.x / tank.width * 100 + '%';
   el.style.top = p.y / tank.height * 100 + '%';
@@ -80,7 +82,15 @@ function mark(index: number, p: Point, kind: string, text: string) {
 }
 function draw() {
   let i = 0;
-  for (const d of state.food) mark(i++, d, 'pellet pellet-' + d.tier, '');
+  for (const d of state.food) {
+    const el = mark(i++, d, 'pellet pellet-' + d.tier, '');
+    if (d.tier !== 0) continue;
+    const { sway, tilt, spread, opacity } = flakeVisual(d.id, d.y, d.life);
+    el.style.setProperty('--flake-sway', sway + 'cqw');
+    el.style.setProperty('--flake-tilt', tilt + 'deg');
+    el.style.setProperty('--flake-spread', spread + 'px');
+    el.style.setProperty('--flake-opacity', String(opacity));
+  }
   for (const d of state.stars) mark(i++, d, (d.value === idol.income ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''), d.value === idol.income ? '◈' : '★');
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
   i = defense(state, mark, i);
@@ -164,7 +174,7 @@ function updateShop() {
     const text = reason === 'Max level' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
     const nextTier = nextFoodTier(state.foodTier);
     const current = chow[state.foodTier], next = chow[nextTier];
-    const foodHint = state.foodTier === 2 ? '3× nutrition · lasts longer' : next.nutrition + '× nutrition · ' + ['Basic', 'Boost'][state.foodTier] + ' active';
+    const foodHint = state.foodTier === 2 ? '3× nutrition · lasts longer' : next.nutrition + '× nutrition · ' + (state.foodTier === 0 ? 'Space Flakes' : 'Galactic Pellets') + ' active';
     const hint = item.id === 'food' ? foodHint : item.id === 'fish' ? 'Steady earner'
       : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
     const swatch = item.id === 'food' ? '<i aria-hidden="true" class="food-icon pellet-' + nextTier + '"></i>' : '';
@@ -176,14 +186,65 @@ function updateShop() {
   }
 
 }
-function dialog(title: string, message: string, action: string, onClick: () => void, retry = false) {
-  modal.innerHTML = `<small>✦ &nbsp;Starlight Reef</small><h2>${title}</h2><p>${message}</p>
-    <button class="primary" id="continue">${action}</button>
-    ${retry ? '<button id="restart">Restart</button>' : ''}${back}`;
-  get('continue').onclick = onClick;
-  if (retry) get('restart').onclick = () => start();
+function showDialog(focus: string) {
   if (!modal.open) modal.showModal();
-  get('continue').focus();
+  get(focus).focus();
+}
+function dialog(title: string, message: string, action: string, onClick: () => void) {
+  modal.dataset.screen = 'message';
+  modal.innerHTML = `<small>✦ &nbsp;Starlight Reef</small><h2 id="aquarium-dialog-title">${title}</h2><p>${message}</p>
+    <button class="primary" id="continue">${action}</button>${back}`;
+  get('continue').onclick = onClick;
+  showDialog('continue');
+}
+type GuideOrigin = 'start' | 'pause';
+let guideOrigin: GuideOrigin | undefined;
+function guide(origin: GuideOrigin) {
+  guideOrigin = origin;
+  modal.dataset.screen = 'guide';
+  modal.innerHTML = `<h2 id="aquarium-dialog-title">How to play</h2>
+    <div class="guide-body" tabindex="0" role="region" aria-label="Aquarium rules">
+      <h3>Feed &amp; collect</h3>
+      <p>Tap near fish to drop food for 5 credits. Feed pale green fish with drooping fins first. Collect gold stars from adult Star Guppies. Nebula Idols drop bigger prisms but get hungry sooner.</p>
+      <h3>Upgrade &amp; hatch</h3>
+      <p>Upgrade Space Flakes to Galactic Pellets (double nutrition), then Nova Pellets (triple nutrition and 6 extra seconds in the water). Raise four adults and buy all three Nova Incubator parts.</p>
+      <h3>Defend the reef</h3>
+      <p>Hold on the Void Snapper to fire. Feeding and shopping pause during attacks. Prefer no invasions? Choose Peaceful mode before starting.</p>
+      <h3>Keyboard &amp; sound</h3>
+      <p>Use arrows or WASD to aim, Space or Enter to act, and P or Esc to pause. On iPhone, Silent Mode can silence audio; tap Mute then Unmute to request playback.</p>
+    </div>
+    <button class="primary" id="guideBack">${origin === 'pause' ? 'Back to pause' : 'Back to start'}</button>`;
+  get('guideBack').onclick = closeGuide;
+  showDialog('guideBack');
+}
+function closeGuide() {
+  if (!guideOrigin) return;
+  const origin = guideOrigin;
+  guideOrigin = undefined;
+  if (origin === 'pause') pauseMenu('pauseGuide');
+  else {
+    modal.close();
+    get('startGuide').focus();
+  }
+}
+function pauseMenu(focus = 'continue') {
+  modal.dataset.screen = 'pause';
+  modal.innerHTML = `<h2 id="aquarium-dialog-title">Aquarium paused</h2>
+    <button class="primary" id="continue">Resume</button>
+    <div class="pause-actions"><button id="restart">Restart</button><button id="pauseGuide">How to play</button></div>
+    ${back}`;
+  get('continue').onclick = () => {
+    if (document.hidden) return;
+    modal.close();
+    state.status = 'running';
+    field.focus();
+    audio.resume();
+    audio.combat(!!state.enemy);
+    runtime?.play();
+  };
+  get('restart').onclick = () => start();
+  get('pauseGuide').onclick = () => guide('pause');
+  showDialog(focus);
 }
 function pause() {
   if (!runtime || modal.open) return;
@@ -191,16 +252,7 @@ function pause() {
   runtime.stop();
   audio.pause();
   clear();
-  dialog('Aquarium paused', help + ' Nebula Idols drop more credits as adults, but need food sooner. Basic food is a pink round pellet. Boost food is a cyan diamond with double nutrition. Nova food is a gold star with triple nutrition and stays in the water six seconds longer. Higher nutrition speeds up growth and keeps fish full longer. Use arrows or WASD and Space to feed, collect or fire. Defense pauses feeding and shopping. On iPhone, Silent Mode can silence music and effects. Tap Mute then Unmute to request playback.',
-    'Resume', () => {
-      if (document.hidden) return;
-      modal.close();
-      state.status = 'running';
-      field.focus();
-      audio.resume();
-      audio.combat(!!state.enemy);
-      runtime?.play();
-    }, true);
+  pauseMenu();
 }
 function dispose() {
   generation++;
@@ -232,6 +284,7 @@ function result() {
 async function start(recover = false) {
   dispose();
   const id = generation;
+  guideOrigin = undefined;
   modal.close();
   get('start').hidden = true;
   get('game').hidden = false;
@@ -283,10 +336,17 @@ for (const { id } of shop) get(id).onclick = () => {
   update();
 };
 get('startRun').onclick = () => start();
+get('startGuide').onclick = () => guide('start');
 get('pause').onclick = pause;
 modal.oncancel = e => e.preventDefault();
 window.addEventListener('keydown', e => {
-  if (!runtime || e.repeat || !['Escape', 'p', 'P'].includes(e.key)) return;
+  if (e.repeat || !['Escape', 'p', 'P'].includes(e.key)) return;
+  if (guideOrigin) {
+    e.preventDefault();
+    if (e.key === 'Escape') closeGuide();
+    return;
+  }
+  if (!runtime) return;
   e.preventDefault();
   if (modal.open) get('continue').click();
   else pause();

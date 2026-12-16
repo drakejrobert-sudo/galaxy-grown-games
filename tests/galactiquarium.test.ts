@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buy, clock, createAquarium, defend, interact, offer, ready, stage, step, tick } from '../src/galactiquarium/rules.ts';
+import { flakeVisual } from '../src/galactiquarium/flake-visual.ts';
 import { chow, guppy, idol, invasion, pellet, shop, tank } from '../src/galactiquarium/definitions.ts';
 
 function run(seconds: number, collectEvery = 1, expand = true) {
@@ -489,7 +490,7 @@ test('food upgrades are sequential, cap at Nova, and leave already dropped pelle
   const far = { x: 700, y: 100 };
   interact(s, far, 0);
   assert.equal(offer(s, entry).price, 250);
-  assert.equal(buy(s, 'food'), 'Boost Pellets installed!');
+  assert.equal(buy(s, 'food'), 'Galactic Pellets installed!');
   assert.equal(offer(s, entry).price, 500);
   assert.equal(offer(s, entry).reason, '');
   interact(s, far, 0);
@@ -535,4 +536,19 @@ test('Nova pellets stay collectible in the water longer without raising the pell
   assert.equal(s.food.length, pellet.max);
   for (let i = 0; i < 60 * 6; i++) tick(s);
   assert.equal(s.food.length, 0);
+});
+
+test('Space Flakes flutter in open water and fade without disappearing before expiry', () => {
+  const drifting = flakeVisual(3, 200, 10);
+  assert.notEqual(drifting.sway, flakeVisual(3, 200, 9.8).sway);
+  assert.ok(Math.abs(drifting.sway) <= 0.9 && Math.abs(drifting.tilt) <= 24);
+  assert.equal(drifting.opacity, 1);
+  const settling = flakeVisual(3, tank.floor - 8, 0.8);
+  const settled = flakeVisual(3, tank.floor, 0.8);
+  assert.ok(Math.abs(settling.sway) <= 0.225);
+  assert.equal(Math.abs(settled.sway), 0);
+  assert.equal(Math.abs(settled.tilt), 0);
+  assert.ok(settled.opacity > 0 && settled.opacity < 1);
+  assert.equal(settled.spread, 2);
+  assert.equal(flakeVisual(3, tank.floor, 0).opacity, 0);
 });
