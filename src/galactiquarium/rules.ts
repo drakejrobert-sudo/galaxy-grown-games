@@ -1,4 +1,4 @@
-import { chow, nextFoodTier, farewell, guppy, invasion, aquariums, thief, pellet, shop, species, star, tank, type AquariumId, type FoodTier, type InvaderKind, type Item, type Species } from './definitions.ts';
+import { capacityUpgrades, chow, nextFoodTier, farewell, guppy, invasion, aquariums, thief, pellet, shop, species, star, tank, type AquariumId, type FoodTier, type InvaderKind, type Item, type Species } from './definitions.ts';
 
 export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
@@ -20,7 +20,7 @@ type Thief = Invader & {
 export type Aquarium = {
   aquarium: AquariumId; wave: number;
   seed: number; serial: number; time: number; credits: number; raised: number;
-  meals: number; collected: number; foodTier: FoodTier; parts: number;
+  meals: number; collected: number; foodTier: FoodTier; pelletLimit: number; parts: number;
   status: 'running' | 'paused' | 'won' | 'lost';
   nextWarning: number; arrival?: number; enemy?: Snapper | Thief;
   shot?: Point & { at: number; hit: boolean };
@@ -53,7 +53,7 @@ export function createAquarium(seed: number, peaceful = false, aquarium: Aquariu
   const level = aquariums[aquarium];
   const s: Aquarium = { aquarium, wave: 0, seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
     nextWarning: peaceful ? Infinity : invasion.calm, bursts: [], farewells: [], ending: false,
-    time: 0, parts: 0, foodTier: 0, status: 'running', fish: [], food: [], stars: [], effects: [] };
+    time: 0, parts: 0, foodTier: 0, pelletLimit: pellet.max, status: 'running', fish: [], food: [], stars: [], effects: [] };
   for (let i = 0; i < level.fish; i++) {
     addFish(s);
     Object.assign(s.fish[i], { x: 240 + i * 320, y: 230 + i * 100 });
@@ -64,13 +64,21 @@ function effect(s: Aquarium, p: Point, text: string) {
   if (s.effects.length >= 16) s.effects.shift();
   s.effects.push({ x: p.x, y: p.y, text, until: s.time + 1 });
 }
+function nextCapacity(s: Aquarium) {
+  return capacityUpgrades.find(upgrade => upgrade.limit > s.pelletLimit);
+}
+
 export function offer(s: Aquarium, item: typeof shop[number]) {
   const part = aquariums[s.aquarium].parts[s.parts];
   const upgrade = chow[nextFoodTier(s.foodTier)];
-  const name = item.id === 'part' ? part?.name ?? 'Complete' : item.id === 'food' ? upgrade.name : item.name;
-  const price = item.id === 'part' ? part?.price ?? 0 : item.id === 'food' ? (s.foodTier === 2 ? 0 : upgrade.price) : item.price;
+  const capacity = nextCapacity(s);
+  const name = item.id === 'capacity' ? `Pellets ${s.pelletLimit}` + (capacity ? ` → ${capacity.limit}` : '')
+    : item.id === 'part' ? part?.name ?? 'Complete' : item.id === 'food' ? upgrade.name : item.name;
+  const price = item.id === 'capacity' ? capacity?.price ?? 0
+    : item.id === 'part' ? part?.price ?? 0 : item.id === 'food' ? (s.foodTier === 2 ? 0 : upgrade.price) : item.price;
   const reason = s.enemy ? 'Defending reef' : (item.id === 'fish' || item.id === 'idol') && s.fish.length >= guppy.max ? 'Tank full'
     : item.id === 'idol' && s.raised < species.idol.unlock ? 'Raise 1 adult'
+    : item.id === 'capacity' && !capacity ? 'Max level'
     : item.id === 'food' && s.foodTier === 2 ? 'Max level'
     : item.id === 'part' && (!part || part.adults > s.raised) ? 'Locked'
     : price > s.credits ? 'Need credits' : '';
@@ -83,8 +91,10 @@ export function buy(s: Aquarium, id: Item) {
   s.credits -= price;
   if (id === 'fish' || id === 'idol') addFish(s, id === 'idol' ? 'idol' : 'guppy');
   if (id === 'food') s.foodTier = nextFoodTier(s.foodTier);
+  if (id === 'capacity') s.pelletLimit = nextCapacity(s)!.limit;
   if (id === 'part') s.parts++;
   outcome(s);
+  if (id === 'capacity') return `Up to ${s.pelletLimit} pellets at once`;
   return name + (id === 'fish' || id === 'idol' ? ' joined!' : ' installed!');
 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -111,7 +121,7 @@ export function interact(s: Aquarium, p: Point, radius: number) {
   }
   if (s.enemy) return '';
   if (s.credits < pellet.price) return 'Need more credits';
-  if (s.food.length >= pellet.max) return 'Wait for a pellet to clear';
+  if (s.food.length >= s.pelletLimit) return 'Wait for a pellet to clear';
   s.credits -= pellet.price;
   const food = chow[s.foodTier];
   s.food.push({ id: ++s.serial, x: clamp(p.x, tank.margin, tank.width - tank.margin),

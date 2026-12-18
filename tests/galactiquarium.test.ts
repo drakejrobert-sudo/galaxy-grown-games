@@ -650,3 +650,48 @@ test('thief departs with its haul only and peaceful play never warns', () => {
   assert.equal(quiet.arrival, undefined);
   assert.equal(quiet.enemy, undefined);
 });
+
+for (const aquarium of ['reef', 'grotto'] as const) {
+  test(aquarium + ': active pellet slots are optional, sequential and independent of food quality', () => {
+    const s = createAquarium(42, true, aquarium);
+    const capacity = shop.find(item => item.id === 'capacity')!;
+    const drop = () => interact(s, { x: 400, y: 120 }, 0);
+    const fill = (limit: number) => {
+      assert.equal(s.pelletLimit, limit);
+      const credits = s.credits, missing = limit - s.food.length;
+      for (let i = 0; i < missing; i++) drop();
+      assert.equal(drop(), 'Wait for a pellet to clear');
+      assert.equal(s.food.length, limit);
+      assert.equal(s.credits, credits - 5 * missing);
+    };
+    fill(5);
+    const initial = structuredClone(s.food);
+    const balance = s.credits;
+    assert.equal(offer(s, capacity).price, 150);
+    buy(s, 'capacity');
+    assert.equal(s.credits, balance - 150);
+    assert.deepEqual(s.food, initial);
+    assert.equal(s.foodTier, 0);
+    assert.equal(buy(s, 'capacity'), 'Need credits');
+    s.credits = 1000;
+    buy(s, 'food');
+    fill(8);
+    assert.deepEqual(s.food.slice(0, 5), initial);
+    assert.equal(s.food[5].value, chow[1].nutrition);
+    assert.equal(s.food[5].life, chow[1].lifetime);
+    buy(s, 'capacity');
+    assert.equal(s.credits, 435);
+    assert.equal(buy(s, 'capacity'), 'Max level');
+    assert.equal(s.credits, 435);
+    fill(12);
+    s.food[0].life = 0;
+    tick(s);
+    assert.equal(s.food.length, 11);
+    fill(12);
+    Object.assign(s.fish[0], { x: 400, y: 120, hunger: guppy.hungry });
+    tick(s);
+    assert.equal(s.food.length, 11);
+    fill(12);
+    assert.equal(createAquarium(42, true, aquarium).pelletLimit, 5);
+  });
+}

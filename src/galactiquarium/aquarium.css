@@ -63,13 +63,13 @@ footer { justify-content:center; color:#a4e9ee; min-height:22px; font-size:15px;
 .food-icon { display:inline-block; width:12px; margin-right:4px; vertical-align:-1px }
 .fading { opacity:.65 }
 .effect { font-size:clamp(15px,2.4cqw,27px); text-shadow:0 2px 4px #07112c; color:#fff7ac }
-aside { align-self:center; display:grid; gap:26px; text-align:center }
+aside { align-self:center; display:grid; gap:14px; text-align:center }
 #assembly { display:flex; justify-content:center; gap:10px; margin:16px 0 }
 #assembly i { display:grid; place-items:center; width:46px; height:52px; font:26px system-ui; background:#203257; color:#8da4c6; border-radius:60% 60% 48% 48%; border:1px solid #526e96 }
 #assembly .built { background:var(--mint); color:#0d4161; box-shadow:0 0 18px #65ffdc77 }
 #progress { font-size:14px; color:#c4d7ee }
-#shop { display:grid; gap:12px }
-#shop button { flex-direction:column; gap:4px; padding:16px 4px }
+#shop { display:grid; gap:7px }
+#shop button { flex-direction:column; gap:2px; padding:7px 4px; overflow-wrap:anywhere }
 #shop b { color:var(--gold); font-size:15px }
 #shop button:disabled { background:#131e3c; border-color:#304264; color:#a1b3ce; cursor:default }
 #shop button:disabled b { color:#a1b3ce }
@@ -101,7 +101,7 @@ dialog[data-screen="guide"] { width:min(92vw,480px) }
   #game { grid-template-rows:auto minmax(0,1fr) auto auto; grid-template-columns:100%; gap:10px; max-height:120vw; min-height:min(100dvh,850px) }
   aside { gap:10px }
   #shop { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
-  #shop button { font-size:14px; padding:7px 2px; justify-content:space-between }
+  #shop button { font-size:14px; padding:3px 2px; justify-content:space-between }
   #goal { display:grid; gap:5px; justify-items:center }
   #assembly { margin:0 }
   #assembly i { width:27px; height:30px; font-size:18px }
@@ -109,9 +109,9 @@ dialog[data-screen="guide"] { width:min(92vw,480px) }
 }
 @media(max-height:540px) and (min-width:541px) {
   #game { gap:6px 12px; padding-block:5px; grid-template-columns:1fr 195px }
-  aside,#shop { gap:5px }
-  #shop button { flex-direction:row; justify-content:space-between; padding:6px; font-size:14px }
-  #assembly,header strong { display:none }
+  #shop { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px }
+  #shop button { font-size:14px }
+  header strong { display:none }
   header { justify-content:space-between }
   footer,#progress { font-size:14px }
   dialog { padding:12px }
@@ -126,7 +126,7 @@ dialog[data-screen="guide"] { width:min(92vw,480px) }
 @media (orientation:portrait) and (min-height:720px) and (max-width:600px) {
   #game { max-height:100dvh; padding-block:3dvh; gap:2dvh }
   #shop { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px }
-  #shop button { display:grid; grid-template-columns:1fr auto; padding:8px; text-align:left; font-size:14px; gap:3px }
+  #shop button { display:grid; grid-template-columns:1fr auto; padding:5px; text-align:left; font-size:14px; gap:3px }
   #shop em { display:block; font-size:11px }
   #shop b { grid-column:2; grid-row:1/3; font-size:12px }
   #assembly i { width:36px; height:42px; font-size:24px }
@@ -138,12 +138,18 @@ dialog[data-screen="guide"] { width:min(92vw,480px) }
   #start h1 { margin:6px auto }
   #cover { width:min(60vw,29dvh) }
 }
-/* Two shop rows leave room for the feedback line on short landscape phones. */
+@media (orientation:portrait),(max-width:540px),(max-height:540px) {
+  #shop #capacity { grid-column:1/-1; display:flex; flex-direction:row; gap:8px; justify-content:center; align-items:center }
+}
+@media (max-height:680px) and (orientation:landscape) {
+  #shop em,#assembly { display:none }
+  aside { gap:5px }
+  #shop button { padding:3px; gap:1px }
+}
 @media (max-height:370px) and (min-width:541px) and (orientation:landscape) {
   #game { grid-template-columns:minmax(0,1fr) 208px; grid-template-rows:auto minmax(0,1fr) auto;
     padding-block:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom)) }
-  #shop { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  #shop button { flex-direction:column; align-items:flex-start; justify-content:space-between; min-height:44px; gap:3px }
+  #shop button { font-size:13px; line-height:1.1 }
 }
 @media (max-height:370px) and (orientation:landscape) {
   #start nav { padding:0 }
