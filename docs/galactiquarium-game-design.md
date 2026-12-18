@@ -91,3 +91,12 @@ Candidate environments include Tropical Alien Reef (schooling), Orbital Space St
 Phase 1 artwork is original code-authored geometry, vector artwork and procedural textures. Starlight Reef uses **Window Seat**, an original eight-bar, 72 BPM score synthesized in `src/galactiquarium/audio.ts`. Piano-like chords, bass, brush noise and echoed bell tones loop on the Web Audio clock. A descending plop marks a purchased pellet. A short rising pair marks consumption. All sound is generated from original note data, oscillators and seeded noise, with no samples or third-party licenses. The level selects its track. Start unlocks playback, Mute covers music and effects for this visit, and pause suspends the mix. Browsers without audio support can play silently.
 
 See the [delivery roadmap](galactiquarium-roadmap.md).
+
+
+## Prism Grotto · Aquarium 2
+
+Finish the Nova Incubator to unlock Prism Grotto. The first clear and its active play time are stored in a versioned browser record. The results offer a free **Next aquarium** action. Refreshing before advancing restores the saved result and the same action. Advancement is recorded after the new tank opens. Each run starts from the tank’s own stock, food and budget. Active tanks and victory pictures stay in the current visit. Sites and Pages store progress separately. If the browser cannot store progress, the current visit still supports advancing and replaying.
+
+Prism Grotto opens with two young Star Guppies and 240 credits. Raise any combination of fish and assemble the Prism Beacon. The Anchor Frame costs 350 after two adults, the Prism Array costs 650 after three and the Beacon Lens costs 1,050 after four. The lens purchase lights the beacon and ends the run.
+
+The Credit Thief appears first. A timed warning identifies its interest in loose pickups. Later raids alternate one Snapper and one thief, with recovery time between waves. During a theft attempt, adult fish keep producing drops and players can bank those drops. Feeding and purchases pause. The thief carries at most 88 credits, circles for up to two seconds when there are no available drops, and has a 15-second overall search budget before it heads out. Six hits stop it and return carried stars and prisms once. It takes only its current haul on escape. Peaceful mode disables the encounters. These costs, durations and hit counts are provisional playtest tuning.

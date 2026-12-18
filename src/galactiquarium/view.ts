@@ -1,10 +1,11 @@
 import { surfaceNavigation } from '../site-navigation';
 import { defense } from './defense';
-import { chow, nextFoodTier, invasion, guppy, idol, level, pellet, shop, species, tank } from './definitions';
-import { buy, createAquarium, defend, interact, offer, type Aquarium, type Point } from './rules';
+import { aquariums, chow, nextFoodTier, invaderName, guppy, idol, level, pellet, shop, species, tank, type AquariumId } from './definitions';
+import { buy, canCollectDuringDefense, createAquarium, defend, interact, invaderHealth, nextInvader, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
 import { flakeVisual } from './flake-visual';
+import { openProgress, type Clear } from './progress';
 import { reef } from './reef';
 import type { mount } from './runtime';
 import './aquarium.css';
@@ -32,16 +33,17 @@ app.innerHTML = `<section id="start">
   <p>${help}</p>
   <label class="peace"><input type="checkbox" role="switch" id="peaceful"> Peaceful mode · No invasions</label>
   <div class="start-actions"><button id="startRun" class="primary">Start aquarium</button>
+  <button id="startGrotto" hidden>Play Prism Grotto</button>
   <button id="startGuide">How to play</button></div>
   ${back}</article></main></section>
   <main id="game" hidden>
-    <header><strong>✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
+    <header><strong id="tank-name">✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
       <button id="mute" aria-label="Mute aquarium audio" aria-pressed="false">Mute</button>
       <button id="pause">Ⅱ &nbsp;Pause</button></header>
-    <div id="ocean"><div id="tank" tabindex="0" role="application" aria-label="Aquarium. Use arrows then Space to feed, collect or fire at the Snapper. P pauses.">
+    <div id="ocean"><div id="tank" tabindex="0" role="application" aria-label="Aquarium. Use arrows then Space to feed, collect or fire at an invader. P pauses.">
       <div id="canvas"></div><div id="alert" hidden></div><div id="marks"></div><i hidden class="cursor"></i>
     </div></div>
-    <aside><div id="goal"><small>Nova Incubator</small>
+    <aside><div id="goal"><small id="project">Nova Incubator</small>
       <div id="assembly" aria-hidden="true"><i>✧</i><i>◈</i><i>✦</i></div>
       <div id="progress"></div></div>
       <div id="shop">${shop.map(item => `<button id="${item.id}"></button>`).join('')}</div>
@@ -52,6 +54,14 @@ app.innerHTML = `<section id="start">
 get('cover').prepend(reef());
 const modal = app.querySelector('dialog')!;
 const audio = soundtrack(level.track);
+function browserStorage() {
+  try { return window.localStorage; } catch { return undefined; }
+}
+const progress = openProgress(browserStorage());
+function updateAvailability() {
+  get('startGrotto').hidden = !progress.current.reef;
+}
+updateAvailability();
 get('mute').onclick = () => {
   const muted = audio.toggle();
   get('mute').setAttribute('aria-pressed', String(muted));
@@ -124,11 +134,14 @@ function update() {
     clear();
     audio.combat(combat);
     field.classList.toggle('combat', combat);
+    field.classList.toggle('thief-raid', enemy?.kind === 'thief');
     if (combat) field.focus({ preventScroll: true });
     else {
-      const won = state.bursts.some(b => b.kind === 'victory');
+      const recovered = state.bursts.some(b => b.kind === 'recovered');
+      const won = recovered || state.bursts.some(b => b.kind === 'victory');
       if (won) audio.cue('victory');
-      say(won ? 'Reef safe! Feeding resumed.' : 'Snapper gone · Feeding resumed');
+      say(recovered ? 'Loot recovered! Collect it now.'
+        : won ? 'Reef safe! Feeding resumed.' : 'Invader gone · Feeding resumed');
     }
   }
   if (warning !== (state.arrival !== undefined)) {
@@ -141,7 +154,8 @@ function update() {
     }
   }
   if (state.arrival !== undefined)
-    label('alert', 'Void Snapper in ' + Math.ceil(state.arrival - state.time) + 's');
+    label('alert', invaderName[nextInvader(state)] + ' in ' + Math.ceil(state.arrival - state.time) + 's'
+      + (nextInvader(state) === 'thief' ? ' · Bank loose credits' : ''));
   draw();
   const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.foodTier, combat, state.ending].join();
   if (get('shop').dataset.snapshot !== snapshot) {
@@ -150,10 +164,14 @@ function update() {
   }
   if (state.ending) label('feedback', state.farewells.length ? 'Starvation · Out of supplies' : 'Fish eaten · Out of supplies');
   else if (enemy) {
-    const tell = enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
-    label('feedback', 'Void Snapper ' + enemy.hp + '/' + invasion.health + ' · ' + tell);
+    const tell = enemy.kind === 'thief'
+      ? (enemy.exitAt !== undefined ? 'Escaping' : enemy.searchUntil !== undefined ? 'Circling' : 'Stealing loose credits')
+        + (enemy.haul ? ' · Carrying ◆ ' + enemy.haul : '') + ' · Hold to fire'
+      : enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
+    label('feedback', invaderName[enemy.kind] + ' ' + enemy.hp + '/' + invaderHealth(enemy.kind) + ' · ' + tell);
   }
-  else if (warning) label('feedback', 'Get ready to defend your fish');
+  else if (warning) label('feedback', nextInvader(state) === 'thief'
+    ? 'Collect loose stars and prisms before the thief reaches them' : 'Get ready to defend your fish');
   else if (state.time >= feedbackUntil) {
     label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'
       : state.fish.some(f => f.hunger >= species[f.species].warning) ? 'Feed pale fish with drooping fins!'
@@ -164,6 +182,7 @@ function update() {
 function updateShop() {
   label('cash', '◆ ' + state.credits);
   label('count', state.fish.length + ' fish');
+  const level = aquariums[state.aquarium];
   const part = level.parts[state.parts];
   label('progress', state.parts + '/' + level.parts.length + ' parts · ' + state.raised + ' adults' + (state.raised < part.adults ? ' · Need ' + part.adults : ' ✓'));
   Array.from(get('assembly').children).forEach((el, i) => el.classList.toggle('built', i < state.parts));
@@ -190,9 +209,9 @@ function showDialog(focus: string) {
   if (!modal.open) modal.showModal();
   get(focus).focus();
 }
-function dialog(title: string, message: string, action: string, onClick: () => void) {
+function dialog(title: string, message: string, action: string, onClick: () => void, aquarium: AquariumId = state.aquarium) {
   modal.dataset.screen = 'message';
-  modal.innerHTML = `<small>✦ &nbsp;Starlight Reef</small><h2 id="aquarium-dialog-title">${title}</h2><p>${message}</p>
+  modal.innerHTML = `<small>✦ &nbsp;${aquariums[aquarium].name}</small><h2 id="aquarium-dialog-title">${title}</h2><p>${message}</p>
     <button class="primary" id="continue">${action}</button>${back}`;
   get('continue').onclick = onClick;
   showDialog('continue');
@@ -209,7 +228,7 @@ function guide(origin: GuideOrigin) {
       <h3>Upgrade &amp; hatch</h3>
       <p>Upgrade Space Flakes to Galactic Pellets (double nutrition), then Nova Pellets (triple nutrition and 6 extra seconds in the water). Raise four adults and buy all three Nova Incubator parts.</p>
       <h3>Defend the reef</h3>
-      <p>Hold on the Void Snapper to fire. Feeding and shopping pause during attacks. Prefer no invasions? Choose Peaceful mode before starting.</p>
+      <p>Hold on an invader to fire. Feeding and shopping pause during attacks. In Prism Grotto you can still tap loose stars and prisms while the Credit Thief is in the tank. Choose Peaceful mode before starting to play without invasions.</p>
       <h3>Keyboard &amp; sound</h3>
       <p>Use arrows or WASD to aim, Space or Enter to act, and P or Esc to pause. On iPhone, Silent Mode can silence audio; tap Mute then Unmute to request playback.</p>
     </div>
@@ -242,7 +261,7 @@ function pauseMenu(focus = 'continue') {
     audio.combat(!!state.enemy);
     runtime?.play();
   };
-  get('restart').onclick = () => start();
+  get('restart').onclick = () => start(false, state.aquarium);
   get('pauseGuide').onclick = () => guide('pause');
   showDialog(focus);
 }
@@ -264,24 +283,64 @@ function dispose() {
   marks.replaceChildren();
   field.querySelector<HTMLElement>('.cursor')!.hidden = true;
 }
+function summary(run: Pick<Clear, 'raised' | 'collected' | 'time'>) {
+  return `${run.raised} adults raised · ◆ ${run.collected} collected · ${Math.floor(run.time / 60)}m ${Math.floor(run.time % 60)}s`;
+}
+
+function completed(aquarium: AquariumId, run: Clear, photo?: HTMLCanvasElement, advanceFailed = false) {
+  const info = aquariums[aquarium];
+  const message = advanceFailed ? 'Prism Grotto could not open. You can try again when WebGL 2 is available.'
+    : aquarium === 'reef' ? 'Something is stirring inside…' : 'The beacon lights up the grotto.';
+  const storageNotice = progress.sessionOnly ? '<br>Progress is available for this visit only.' : '';
+  dialog(info.victory, message + '<br>' + summary(run) + storageNotice, 'Play again',
+    () => start(false, aquarium), aquarium);
+  if (photo) modal.querySelector('h2')!.after(photo);
+  if (aquarium === 'reef') {
+    const replay = get('continue');
+    replay.classList.remove('primary');
+    const next = document.createElement('button');
+    next.id = 'advance';
+    next.className = 'primary';
+    next.textContent = 'Next aquarium';
+    next.onclick = () => {
+      if (next.disabled) return;
+      next.disabled = true;
+      void start(false, 'grotto', () => completed(aquarium, run, photo, true));
+    };
+    const mode = document.createElement('label');
+    mode.className = 'peace result-peace';
+    mode.innerHTML = '<input type="checkbox" id="nextPeaceful" role="switch"> Peaceful mode';
+    const setting = get('peaceful') as HTMLInputElement;
+    const toggle = mode.querySelector('input')!;
+    toggle.checked = setting.checked;
+    toggle.onchange = () => { setting.checked = toggle.checked; };
+    replay.before(mode, next);
+    next.focus();
+  }
+}
+
 function result() {
+  const aquarium = state.aquarium;
   const won = state.status === 'won';
+  const info = aquariums[aquarium];
   let photo: HTMLCanvasElement | undefined;
+  const run = { completedAt: Date.now(), time: state.time, raised: state.raised, collected: state.collected };
   if (won) {
-    try { photo = runtime?.photograph(); } catch { /* Preserve victory if WebGL drops. */ }
+    progress.complete(aquarium, run);
+    updateAvailability();
+    try { photo = runtime?.photograph(); } catch { /* A dropped context cannot undo the clear. */ }
     label('cash', '◆ ' + state.credits);
-    label('progress', '3/3 parts · Nova activated');
+    label('progress', info.parts.length + '/' + info.parts.length + ' parts · ' + info.victory.replace(/!$/, ''));
     get('assembly').lastElementChild?.classList.add('built');
   }
   dispose();
-  dialog(won ? 'Nova activated!' : 'Reef out of supplies',
-    (won ? 'Something is stirring inside…'
-      : 'There is no way to raise another adult with the remaining food and credits. Keep a feeding reserve next time.')
-      + `<br>${state.raised} adults raised · ◆ ${state.collected} collected · ${Math.floor(state.time / 60)}m ${Math.floor(state.time % 60)}s`,
-    'Play again', () => start());
-  if (photo) modal.querySelector('h2')!.after(photo);
+  if (won) return completed(aquarium, run, photo);
+  dialog(aquarium === 'reef' ? 'Reef out of supplies' : 'Grotto out of supplies',
+    'There is no way to raise another adult with the remaining food and credits. Keep a feeding reserve next time.<br>' + summary(run),
+    'Play again', () => start(false, aquarium));
 }
-async function start(recover = false) {
+async function start(recover = false, aquarium: AquariumId = 'reef', onFailure?: () => void) {
+  if (aquarium === 'grotto' && !progress.current.reef) return;
   dispose();
   const id = generation;
   guideOrigin = undefined;
@@ -291,10 +350,13 @@ async function start(recover = false) {
   get('game').inert = true;
   delete get('shop').dataset.snapshot;
   if (!recover) state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0],
-    (get('peaceful') as HTMLInputElement).checked);
+    (get('peaceful') as HTMLInputElement).checked, aquarium);
+  const info = aquariums[state.aquarium];
+  label('tank-name', '✦  ' + info.name);
+  label('project', info.project);
   combat = warning = false;
   shot = state.shot;
-  field.classList.remove('combat', 'warning');
+  field.classList.remove('combat', 'warning', 'thief-raid');
   get('alert').hidden = true;
   meals = state.meals;
   if (!recover) audio.resume();
@@ -305,6 +367,7 @@ async function start(recover = false) {
     state.status = 'paused';
     clear();
     dispose();
+    if (onFailure) return onFailure();
     dialog('Aquarium interrupted', 'The reef needs WebGL 2. Check graphics support or your connection. Your run is frozen.',
       'Try again', () => start(true));
   }
@@ -321,8 +384,12 @@ async function start(recover = false) {
     }, listeners.signal, () => !!state.enemy, (point, radius) => {
       defend(state, point, radius);
       if (point) update();
-    });
+    }, (p, radius) => canCollectDuringDefense(state, p, radius));
     get('game').inert = false;
+    if (!recover && aquarium === 'grotto') {
+      progress.advance(Date.now());
+      onFailure = undefined;
+    }
     state.status = 'running';
     say(recover ? 'Aquarium restored' : 'Tap near a fish to drop food');
     update();
@@ -336,6 +403,9 @@ for (const { id } of shop) get(id).onclick = () => {
   update();
 };
 get('startRun').onclick = () => start();
+get('startGrotto').onclick = () => start(false, 'grotto');
+if (progress.current.reef && progress.current.advancedAt === undefined)
+  completed('reef', progress.current.reef);
 get('startGuide').onclick = () => guide('start');
 get('pause').onclick = pause;
 modal.oncancel = e => e.preventDefault();

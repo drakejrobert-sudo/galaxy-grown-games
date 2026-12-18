@@ -2,11 +2,12 @@ import { tank } from './definitions';
 import { clamp, type Point } from './rules';
 
 export function controls(el: HTMLElement, act: (p: Point, radius: number) => void, signal: AbortSignal, defending: () => boolean,
-  fire: (p?: Point, radius?: number) => void) {
+  fire: (p?: Point, radius?: number) => void, collectDuringDefense: (p: Point, radius: number) => boolean) {
   const cursor = el.querySelector<HTMLElement>('.cursor')!;
   const pos = { x: tank.width / 2, y: tank.height / 2 };
   let pointer: number | undefined;
   let keyHeld = false;
+  let firing = false;
   function aim(e: PointerEvent) {
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
@@ -18,21 +19,24 @@ export function controls(el: HTMLElement, act: (p: Point, radius: number) => voi
     pointer = e.pointerId;
     el.setPointerCapture(pointer);
     cursor.hidden = true;
-    if (defending()) fire(aim(e), radius());
+    const point = aim(e);
+    firing = !!point && defending() && !collectDuringDefense(point, radius());
+    if (firing) fire(point, radius());
   }, { signal });
   el.addEventListener('pointermove', e => {
-    if (pointer === e.pointerId && defending()) fire(aim(e), radius());
+    if (pointer === e.pointerId && firing && defending()) fire(aim(e), radius());
   }, { signal });
   el.addEventListener('pointerup', e => {
     if (e.pointerId !== pointer) return;
     pointer = undefined;
-    if (defending()) return fire();
+    if (firing) { firing = false; fire(); return; }
     const point = aim(e);
-    if (point) act(point, radius());
+    if (point && (!defending() || collectDuringDefense(point, radius()))) act(point, radius());
   }, { signal });
   function clear() {
     pointer = undefined;
     keyHeld = false;
+    firing = false;
     fire();
   }
   function cancel(e: PointerEvent) { if (pointer === e.pointerId) clear(); }
@@ -50,7 +54,7 @@ export function controls(el: HTMLElement, act: (p: Point, radius: number) => voi
     if (key === ' ' || key === 'enter') {
       e.preventDefault();
       if (e.repeat) return;
-      if (defending()) {
+      if (defending() && !collectDuringDefense(pos, radius())) {
         keyHeld = true;
         fire(pos, radius());
       } else act(pos, radius());

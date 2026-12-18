@@ -55,8 +55,8 @@ export function snapper(view: SpaceViewport) {
   view.scene.add(root);
   return (s: Aquarium) => {
     const e = s.enemy;
-    root.visible = !!e;
-    if (!e) return;
+    root.visible = e?.kind === 'snapper';
+    if (e?.kind !== 'snapper') return;
     const facing = Math.cos(e.heading) < 0 ? -1 : 1;
     const hit = clamp(1 - (s.time - e.hitAt) * 8, 0, 1);
     const elapsed = s.time - e.phaseAt;

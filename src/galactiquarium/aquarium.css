@@ -186,6 +186,8 @@ dialog:has(canvas) p { margin:6px 0 }
   @keyframes warn { to { box-shadow:0 0 0 3px #ffda81,0 0 28px #ffaa55 } }
 }
 .combat .coin,.combat .pellet { opacity:.28 }
+.combat.thief-raid .coin { opacity:1 }
+.combat.thief-raid .coin.fading { opacity:.55 }
 .combat .pellet-0 { opacity:calc(.28 * var(--flake-opacity,1)) }
 .combat .cursor { border-color:#8ffaff }
 .health { width:14%; height:9px; border:2px solid #170d36; border-radius:8px; background:linear-gradient(90deg,#dbff61 var(--hp),#48134d 0) }
@@ -205,8 +207,13 @@ dialog:has(canvas) p { margin:6px 0 }
 @media(prefers-reduced-motion:reduce) {
   #marks .plasma { transform:translate(-50%,-50%) }
 }
-.victory,.eaten { font-size:clamp(17px,4cqw,34px); opacity:var(--fade,1); color:#fff; text-shadow:0 0 8px #09ffff }
+.victory,.eaten,.recovered { font-size:clamp(17px,4cqw,34px); opacity:var(--fade,1); color:#fff; text-shadow:0 0 8px #09ffff }
 .victory:nth-child(odd) { color:#ff89cb }
 .victory:nth-child(3n) { color:#ffdc55 }
 
 .coin.prism { color:#b4fffc; -webkit-text-stroke:1px #9273f4; text-shadow:0 3px #46348a,0 0 10px #54f8fa }
+
+#alert { max-width:95%; text-align:center; white-space:normal }
+.result-peace { justify-content:center; margin:8px 0 }
+#advance { margin-inline-end:6px }
+#start button[hidden] { display:none }

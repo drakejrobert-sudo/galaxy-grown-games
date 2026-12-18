@@ -105,9 +105,11 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(() => window.scores[1].context.state === 'running');
       assert.ok(await page.isDisabled('#fish'));
       const cash = await page.textContent('#cash');
-      await point(r.x + r.width / 2, r.y + 10);
+      // The active HUD can move the tank on compact screens after a warning.
+      const field = await page.locator('#tank').boundingBox();
+      await point(field.x + field.width / 2, field.y + 10);
       const miss = await center('.plasma.miss', 0);
-      assert.ok(Math.abs(miss[0] - r.x - r.width / 2) < 2 && Math.abs(miss[1] - r.y - 10) < 2);
+      assert.ok(Math.abs(miss[0] - field.x - field.width / 2) < 2 && Math.abs(miss[1] - field.y - 10) < 2);
       assert.equal(await page.locator('#marks .beam').count(), 0);
       await snap('plasma-miss');
       assert.equal(await page.textContent('#cash'), cash);

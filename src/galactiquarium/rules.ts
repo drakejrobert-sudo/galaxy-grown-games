@@ -1,4 +1,4 @@
-import { chow, nextFoodTier, farewell, guppy, invasion, level, pellet, shop, species, star, tank, type FoodTier, type Item, type Species } from './definitions.ts';
+import { chow, nextFoodTier, farewell, guppy, invasion, aquariums, thief, pellet, shop, species, star, tank, type AquariumId, type FoodTier, type InvaderKind, type Item, type Species } from './definitions.ts';
 
 export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
@@ -7,18 +7,24 @@ export type Fish = Point & {
   id: number; species: Species; vx: number; vy: number; target: Point; wander: number;
   hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
-type Snapper = Point & {
-  hp: number; target: number; phase: 'chase' | 'windup' | 'lunge' | 'recoil';
-  phaseAt: number; heading: number; retreatAt: number; fireAt: number;
+type Invader = Point & {
+  hp: number; heading: number; retreatAt: number; fireAt: number;
   held?: Point & { radius: number }; hitAt: number;
 };
+type Snapper = Invader & {
+  kind: 'snapper'; target: number; phase: 'chase' | 'windup' | 'lunge' | 'recoil'; phaseAt: number;
+};
+type Thief = Invader & {
+  kind: 'thief'; loot: Drop[]; haul: number; gate: Point; searchUntil?: number; exitAt?: number;
+};
 export type Aquarium = {
+  aquarium: AquariumId; wave: number;
   seed: number; serial: number; time: number; credits: number; raised: number;
   meals: number; collected: number; foodTier: FoodTier; parts: number;
   status: 'running' | 'paused' | 'won' | 'lost';
-  nextWarning: number; arrival?: number; enemy?: Snapper;
+  nextWarning: number; arrival?: number; enemy?: Snapper | Thief;
   shot?: Point & { at: number; hit: boolean };
-  bursts: (Point & { until: number; kind: 'eaten' | 'victory' })[];
+  bursts: (Point & { until: number; kind: 'eaten' | 'victory' | 'recovered' })[];
   farewells: { fish: Fish; until: number }[];
   ending: boolean;
   fish: Fish[]; food: Pellet[]; stars: Drop[];
@@ -43,8 +49,9 @@ function addFish(s: Aquarium, kind: Species = 'guppy') {
   s.fish.push({ id: ++s.serial, species: kind, x, y, vx: turn * 40, vy: 0, target: { x, y },
     wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: species[kind].hungry, growth: 0, next: interval(s, kind) });
 }
-export function createAquarium(seed: number, peaceful = false): Aquarium {
-  const s: Aquarium = { seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
+export function createAquarium(seed: number, peaceful = false, aquarium: AquariumId = 'reef'): Aquarium {
+  const level = aquariums[aquarium];
+  const s: Aquarium = { aquarium, wave: 0, seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
     nextWarning: peaceful ? Infinity : invasion.calm, bursts: [], farewells: [], ending: false,
     time: 0, parts: 0, foodTier: 0, status: 'running', fish: [], food: [], stars: [], effects: [] };
   for (let i = 0; i < level.fish; i++) {
@@ -58,7 +65,7 @@ function effect(s: Aquarium, p: Point, text: string) {
   s.effects.push({ x: p.x, y: p.y, text, until: s.time + 1 });
 }
 export function offer(s: Aquarium, item: typeof shop[number]) {
-  const part = level.parts[s.parts];
+  const part = aquariums[s.aquarium].parts[s.parts];
   const upgrade = chow[nextFoodTier(s.foodTier)];
   const name = item.id === 'part' ? part?.name ?? 'Complete' : item.id === 'food' ? upgrade.name : item.name;
   const price = item.id === 'part' ? part?.price ?? 0 : item.id === 'food' ? (s.foodTier === 2 ? 0 : upgrade.price) : item.price;
@@ -89,8 +96,11 @@ function nearest<T extends Point>(items: T[], p: Point, range: number) {
   }
   return match;
 }
+export function canCollectDuringDefense(s: Aquarium, p: Point, radius: number) {
+  return s.enemy?.kind === 'thief' && !!nearest(s.stars, p, radius);
+}
 export function interact(s: Aquarium, p: Point, radius: number) {
-  if (s.status !== 'running' || s.ending || s.enemy) return '';
+  if (s.status !== 'running' || s.ending || s.enemy?.kind === 'snapper') return '';
   const coin = nearest(s.stars, p, radius);
   if (coin) {
     s.stars.splice(s.stars.indexOf(coin), 1);
@@ -99,6 +109,7 @@ export function interact(s: Aquarium, p: Point, radius: number) {
     effect(s, coin, '+' + coin.value);
     return '';
   }
+  if (s.enemy) return '';
   if (s.credits < pellet.price) return 'Need more credits';
   if (s.food.length >= pellet.max) return 'Wait for a pellet to clear';
   s.credits -= pellet.price;
@@ -111,6 +122,7 @@ export function interact(s: Aquarium, p: Point, radius: number) {
 
 // Optimistic recovery budget. Food that misses and stars that expire are rechecked each tick.
 function outcome(s: Aquarium) {
+  const level = aquariums[s.aquarium];
   if (s.parts === level.parts.length) { s.status = 'won'; return; }
   const cash = s.stars.reduce((n, drop) => n + drop.value, s.credits);
   const final = level.parts[s.parts];
@@ -165,7 +177,7 @@ function swim(s: Aquarium, f: Fish) {
   }
   f.x = clamp(f.x + f.vx * step, tank.margin, tank.width - tank.margin);
   f.y = clamp(f.y + f.vy * step, tank.margin, tank.floor);
-  if (s.enemy) return;
+  if (s.enemy?.kind === 'snapper') return;
   if (food && distance(f, food) <= 22 + stage(f) * 5) {
     s.meals++;
     s.food.splice(s.food.indexOf(food), 1);
@@ -178,7 +190,7 @@ function swim(s: Aquarium, f: Fish) {
   }
   if (f.hunger >= profile.starvation) {
     s.farewells.push({ fish: f, until: s.time + farewell });
-  } else if (stage(f) === 2 && (f.next -= step) <= 0 && s.stars.length < star.max) {
+  } else if (stage(f) === 2 && (f.next -= step) <= 0 && s.stars.length + (s.enemy?.kind === 'thief' ? s.enemy.loot.length : 0) < star.max) {
     s.stars.push({ id: ++s.serial, x: f.x, y: f.y, life: star.lifetime, value: profile.income });
     f.next = interval(s, f.species);
   }
@@ -195,6 +207,11 @@ function withdraw(s: Aquarium) {
   s.nextWarning = s.time + invasion.calm;
 }
 
+export function nextInvader(s: Aquarium): InvaderKind {
+  return s.aquarium === 'grotto' && s.wave % 2 === 0 ? 'thief' : 'snapper';
+}
+export const invaderHealth = (kind: InvaderKind) => kind === 'thief' ? thief.health : invasion.health;
+
 function warn(s: Aquarium) {
   if (s.arrival === undefined) {
     if (s.time + 1e-9 >= s.nextWarning && s.fish.some(f => stage(f) === 2))
@@ -203,9 +220,19 @@ function warn(s: Aquarium) {
   }
   if (!s.fish.length) return withdraw(s);
   if (s.time + 1e-9 < s.arrival) return;
-  const target = choosePrey(s);
+  const kind = nextInvader(s);
+  s.wave++;
   s.arrival = undefined;
+  if (kind === 'thief') {
+    const gate = { x: s.wave % 4 === 1 ? tank.margin : tank.width - tank.margin, y: tank.height / 2 };
+    s.enemy = { ...gate, gate, kind, hp: thief.health, loot: [], haul: 0,
+      heading: gate.x === tank.margin ? 0 : Math.PI, retreatAt: s.time + thief.duration,
+      fireAt: s.time, hitAt: -Infinity };
+    return;
+  }
+  const target = choosePrey(s);
   s.enemy = {
+    kind,
     x: target.x < tank.width / 2 ? tank.width - tank.margin : tank.margin, y: tank.height / 2,
     target: target.id, hp: invasion.health, phase: 'chase', phaseAt: s.time,
     heading: target.x < tank.width / 2 ? Math.PI : 0,
@@ -221,12 +248,19 @@ export function defend(s: Aquarium, aim?: Point, radius = 0) {
   e.held = { x: aim.x, y: aim.y, radius };
   if (s.time + 1e-9 < e.fireAt) return;
   e.fireAt = s.time + invasion.cooldown;
-  const hit = distance(e, aim) <= Math.max(invasion.radius, radius);
+  const hit = distance(e, aim) <= Math.max(e.kind === 'thief' ? thief.radius : invasion.radius, radius);
   s.shot = { x: aim.x, y: aim.y, at: s.time, hit };
   if (!hit) return;
   e.hitAt = s.time;
   if (--e.hp === 0) {
-    s.bursts.push({ x: e.x, y: e.y, until: s.time + 0.8, kind: 'victory' });
+    if (e.kind === 'thief') {
+      for (const [index, drop] of e.loot.entries()) {
+        s.stars.push({ ...drop, x: clamp(e.x + (index - (e.loot.length - 1) / 2) * 38, tank.margin, tank.width - tank.margin),
+          y: e.y, life: star.lifetime });
+      }
+    }
+    s.bursts.push({ x: e.x, y: e.y, until: s.time + 0.8,
+      kind: e.kind === 'thief' && e.loot.length ? 'recovered' : 'victory' });
     withdraw(s);
   }
 }
@@ -236,9 +270,6 @@ function choosePrey(s: Aquarium) {
 }
 
 function pursue(s: Aquarium, e: Snapper) {
-  // Resolve defensive fire first, even on the exact frame a lunge reaches its prey.
-  if (e.held) defend(s, e.held, e.held.radius);
-  if (!s.enemy) return;
   if (!s.fish.length || s.time + 1e-9 >= e.retreatAt) return withdraw(s);
   const setPhase = (phase: Snapper['phase']) => { e.phase = phase; e.phaseAt = s.time; };
   const elapsed = s.time - e.phaseAt;
@@ -287,6 +318,40 @@ function pursue(s: Aquarium, e: Snapper) {
   else setPhase('recoil');
 }
 
+function chaseCredits(s: Aquarium, e: Thief) {
+  const target = nearest(s.stars.filter(d => d.value <= thief.cap - e.haul), e, Infinity);
+  if (e.exitAt === undefined && (s.time + 1e-9 >= e.retreatAt || thief.cap - e.haul < guppy.income)) {
+    e.exitAt = s.time + thief.exit;
+  }
+  if (e.exitAt === undefined) {
+    if (target) e.searchUntil = undefined;
+    else {
+      e.searchUntil ??= s.time + thief.search;
+      if (s.time + 1e-9 >= e.searchUntil) e.exitAt = s.time + thief.exit;
+    }
+  }
+  const exit = { x: e.gate.x === tank.margin ? -28 : tank.width + 28, y: e.gate.y };
+  if (e.exitAt !== undefined && (s.time + 1e-9 >= e.exitAt || distance(e, exit) <= 1)) {
+    if (e.haul) effect(s, e, 'Escaped with ◆ ' + e.haul);
+    return withdraw(s);
+  }
+  const centerX = clamp(e.gate.x, 185, tank.width - 185);
+  const search = { x: centerX + Math.cos(s.time * 2.5) * 74, y: e.gate.y + Math.sin(s.time * 2.5) * 70 };
+  const destination = e.exitAt !== undefined ? exit : target ?? search;
+  const d = distance(e, destination);
+  if (d > 1) {
+    e.heading = Math.atan2(destination.y - e.y, destination.x - e.x);
+    const travel = Math.min((e.exitAt === undefined ? thief.speed : thief.exitSpeed) * step, d);
+    e.x += Math.cos(e.heading) * travel;
+    e.y += Math.sin(e.heading) * travel;
+  }
+  if (target && e.exitAt === undefined && distance(e, target) <= thief.reach) {
+    s.stars.splice(s.stars.indexOf(target), 1);
+    e.loot.push(target);
+    e.haul += target.value;
+  }
+}
+
 export function tick(s: Aquarium) {
   if (s.status !== 'running') return;
   s.time += step;
@@ -298,9 +363,20 @@ export function tick(s: Aquarium) {
     return;
   }
   if (s.enemy) {
+    const enemy = s.enemy;
+    if (enemy.kind === 'thief') {
+      fall(s.stars, star.speed);
+      s.stars = s.stars.filter(d => d.life > 0);
+    }
     for (const f of s.fish) swim(s, f);
-    pursue(s, s.enemy);
-    outcome(s);
+    // Defensive fire wins ties with a bite, pickup theft or escape.
+    if (enemy.held) defend(s, enemy.held, enemy.held.radius);
+    if (s.enemy === enemy) {
+      if (enemy.kind === 'thief') chaseCredits(s, enemy);
+      else pursue(s, enemy);
+    }
+    // Carried drops can still be recovered. Wait for the thief to leave before ruling out recovery.
+    if (s.enemy?.kind !== 'thief') outcome(s);
     return;
   }
   fall(s.food, pellet.speed);
