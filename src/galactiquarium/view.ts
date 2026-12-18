@@ -54,7 +54,7 @@ app.innerHTML = `<section id="start">
   <dialog aria-labelledby="aquarium-dialog-title"></dialog>`;
 get('cover').prepend(reef());
 const modal = app.querySelector('dialog')!;
-const audio = soundtrack(level.track);
+const audio = soundtrack();
 function browserStorage() {
   try { return window.localStorage; } catch { return undefined; }
 }
@@ -392,7 +392,7 @@ async function start({ recover = false, aquarium = 'reef', onFailure, playtest =
   field.classList.remove('combat', 'warning', 'thief-raid');
   get('alert').hidden = true;
   meals = state.meals;
-  if (!recover) audio.resume();
+  if (!recover) audio.resume(info.track);
   state.status = 'paused';
   label('feedback', 'Opening aquarium…');
   function failed() {

@@ -3,6 +3,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+// GROTTO=1 exercises the other soundtrack and the thief through a saved Reef clear.
+const grotto = process.env.GROTTO === '1';
 const base = process.env.BASE_URL || 'http://127.0.0.1:5187/galaxy-grown-games/';
 const out = process.env.QA_OUTPUT || fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'snapper-'));
 fs.mkdirSync(out, { recursive: true });
@@ -58,8 +60,13 @@ fs.mkdirSync(out, { recursive: true });
         window.speed = ms;
         check();
       }), { selector, ms, content });
+      if (grotto) await page.addInitScript(() => {
+        localStorage.setItem('galaxy-grown.galactiquarium.progress', JSON.stringify({
+          version: 1, reef: { completedAt: 1, time: 320, raised: 4, collected: 2500 },
+        }));
+      });
       await page.goto(base + '#/games/galactiquarium');
-      await click('#startRun');
+      await click(grotto ? '#advance' : '#startRun');
       await page.waitForSelector('#canvas canvas');
       const r = await page.locator('#tank').boundingBox();
       const unit = r.width / 800;
@@ -82,6 +89,7 @@ fs.mkdirSync(out, { recursive: true });
         await warning;
       };
       await growUntilWarning();
+      if (grotto) assert.match(await page.innerText('#alert'), /Credit Thief/);
       await snap('warning');
       assert.equal(await page.evaluate(() => window.scores.length), 1);
       await freezeWhen('.health:not([hidden])', 100);
@@ -89,7 +97,16 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(() => window.scores.length === 2);
       const durations = await page.evaluate(() => window.scores.map(source => source.buffer.duration));
       assert.ok(Math.abs(durations[1] - 32 * 60 / 166) < 0.05, 'approved 8-bar Void Rush loop');
-      assert.ok(durations[0] > durations[1], 'calm loop remains distinct');
+      assert.ok(Math.abs(durations[0] - (grotto ? 38.4 : 32 * 60 / 72)) < 0.01, 'correct tank theme');
+      if (grotto) {
+        const stats = await page.evaluate(() => {
+          const samples = window.scores[0].buffer.getChannelData(0);
+          const rms = Math.sqrt(samples.reduce((sum, x) => sum + x*x, 0) / samples.length);
+          return { rms, peak: samples.reduce((max, x) => Math.max(max, Math.abs(x)), 0),
+            seam: Math.abs(samples[0] - samples[samples.length - 1]) };
+        });
+        assert.ok(stats.rms > 0.01 && stats.peak < 0.9 && stats.seam < 0.03, JSON.stringify(stats));
+      }
       assert.match((await scoreAsset).headers()['content-type'], /^audio\/mpeg/);
       assert.equal(await page.locator('#marks .prey, #marks .bite').count(), 0);
       const [rms, peak] = await page.evaluate(() => {
@@ -144,6 +161,15 @@ fs.mkdirSync(out, { recursive: true });
       await snap('victory');
       await page.waitForFunction(() => window.scores[1].finished);
       assert.ok(await page.evaluate(() => window.scores.length === 2 && !window.scores[0].finished));
+      if (grotto) {
+        await click('#pause');
+        await click('#restart');
+        await page.waitForFunction(() => window.scores.length === 3);
+        assert.ok(await page.evaluate(() => window.scores[2].buffer === window.scores[0].buffer));
+        await page.close();
+        console.log(width, 'Grotto theme, thief defense, combat fade and restart passed');
+        continue;
+      }
       if (width === 390) {
         await growUntilWarning();
         await freezeWhen('#feedback', 50, 'Jaws opening');

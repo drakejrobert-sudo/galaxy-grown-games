@@ -30,7 +30,7 @@ export const aquariums = {
   reef: level,
   grotto: {
     name: 'Prism Grotto', project: 'Prism Beacon', victory: 'Prism Beacon lit!',
-    track: level.track, credits: 240, fish: 2,
+    track: 'starlightThroughGlass' as const, credits: 240, fish: 2,
     parts: [
       { name: 'Anchor Frame', price: 350, adults: 2 },
       { name: 'Prism Array', price: 650, adults: 3 },
