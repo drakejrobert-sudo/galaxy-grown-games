@@ -5,16 +5,20 @@ import {
 } from 'three';
 import type { SpaceViewport } from '../game/three/viewport';
 import { snapper } from './snapper';
-import { farewell, tank } from './definitions';
+import { farewell, tank, type AquariumId } from './definitions';
 import { school } from './creatures';
 import type { Aquarium } from './rules';
 import { incubator } from './incubator';
 import { reef } from './reef';
+import { beacon, grotto } from './grotto';
+import { thiefModel } from './thief-model';
 
-export function scene(view: SpaceViewport) {
+export function scene(view: SpaceViewport, aquarium: AquariumId) {
   const camera = new OrthographicCamera(0, tank.width, tank.height, 0, 1, 1000);
   camera.position.z = 500;
-  const background = reef();
+  const isGrotto = aquarium === 'grotto';
+  const background = isGrotto ? grotto() : reef();
+  const build = isGrotto ? beacon : incubator;
   const texture = view.own(new CanvasTexture(background));
   let installed = 0;
   texture.colorSpace = SRGBColorSpace;
@@ -24,6 +28,7 @@ export function scene(view: SpaceViewport) {
   view.scene.add(sun, new HemisphereLight(0xfffaff, 0xf4baff, 1.9));
   const spawn = { guppy: school(view, 'guppy'), idol: school(view, 'idol') };
   const predator = snapper(view);
+  const pickpocket = isGrotto ? thiefModel(view) : undefined;
   const pools: Record<keyof typeof spawn, ReturnType<typeof spawn.guppy>[]> = { guppy: [], idol: [] };
   const obj = new Object3D();
   function batch(geometry: ConeGeometry | RingGeometry | SphereGeometry,
@@ -34,7 +39,7 @@ export function scene(view: SpaceViewport) {
     return mesh;
   }
   const crystals = batch(new ConeGeometry(1, 1, 5), new MeshStandardMaterial({
-    color: 0x57e4ff, emissive: 0x0c7068, flatShading: true,
+    color: isGrotto ? 0xa285ff : 0x57e4ff, emissive: isGrotto ? 0x34105e : 0x0c7068, flatShading: true,
   }), 18);
   const leaf = new SphereGeometry(1, 8, 14);
   const pos = leaf.attributes.position;
@@ -60,11 +65,12 @@ export function scene(view: SpaceViewport) {
   return (s: Aquarium, ms: number) => {
     // Parts are permanent within a run. Rebuild layers in order after context loss.
     while (installed < s.parts) {
-      incubator(background.getContext('2d')!, ++installed);
+      build(background.getContext('2d')!, ++installed);
       texture.needsUpdate = true;
     }
     const t = s.time;
     predator(s);
+    pickpocket?.(s);
     const used = { guppy: 0, idol: 0 };
     function pose(f: Aquarium['fish'][number], death?: number) {
       const kind = f.species;

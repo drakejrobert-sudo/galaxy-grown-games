@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buy, clock, createAquarium, defend, interact, offer, ready, stage, step, tick } from '../src/galactiquarium/rules.ts';
+import { buy, canCollectDuringDefense, clock, createAquarium, defend, interact, offer, nextInvader, ready, stage, step, tick } from '../src/galactiquarium/rules.ts';
 import { flakeVisual } from '../src/galactiquarium/flake-visual.ts';
-import { chow, guppy, idol, invasion, pellet, shop, tank } from '../src/galactiquarium/definitions.ts';
+import { aquariums, chow, guppy, idol, invasion, pellet, shop, tank, thief } from '../src/galactiquarium/definitions.ts';
 
-function run(seconds: number, collectEvery = 1, expand = true) {
-  const s = createAquarium(101, true);
+function run(seconds: number, collectEvery = 1, expand = true, aquarium: keyof typeof aquariums = 'reef') {
+  const s = createAquarium(101, true, aquarium);
   for (let i = 0; i < seconds * 60 && s.status === 'running'; i++) {
     if (i % 30 === 0) {
       if (i % (collectEvery * 60) === 0) for (const d of [...s.stars]) interact(s, d, 30);
@@ -551,4 +551,102 @@ test('Space Flakes flutter in open water and fade without disappearing before ex
   assert.ok(settled.opacity > 0 && settled.opacity < 1);
   assert.equal(settled.spread, 2);
   assert.equal(flakeVisual(3, tank.floor, 0).opacity, 0);
+});
+
+function grottoInvasion() {
+  const s = createAquarium(73, false, 'grotto');
+  s.fish[0].growth = guppy.growth[1];
+  s.fish[0].next = 100;
+  s.arrival = s.time;
+  tick(s);
+  const enemy = s.enemy;
+  assert.ok(enemy?.kind === 'thief');
+  return { s, enemy };
+}
+
+test('Prism Grotto starts independently and its final lens purchase immediately freezes the clear', () => {
+  const fresh = createAquarium(101, true, 'grotto');
+  assert.equal(fresh.credits, aquariums.grotto.credits);
+  assert.equal(fresh.foodTier, 0);
+  assert.equal(offer(fresh, shop[3]).name, 'Anchor Frame');
+  const finished = run(600, 1, true, 'grotto');
+  assert.equal(finished.status, 'won');
+  assert.equal(finished.parts, 3);
+  const cleared = structuredClone(finished);
+  tick(finished);
+  buy(finished, 'part');
+  assert.deepEqual(finished, cleared);
+  assert.equal(createAquarium(101, true, 'grotto').credits, fresh.credits);
+});
+
+test('thief circles for a bounded window, pursues a new drop and lets the player bank it first', () => {
+  const { s, enemy } = grottoInvasion();
+  tick(s);
+  assert.ok(enemy.searchUntil && enemy.searchUntil > s.time);
+  assert.equal(enemy.exitAt, undefined);
+  const pickup = { id: 200, x: enemy.x, y: enemy.y, value: 44, life: 5 };
+  s.stars.push(pickup);
+  assert.equal(canCollectDuringDefense(s, pickup, 5), true);
+  interact(s, pickup, 5);
+  tick(s);
+  assert.equal(s.collected, 44);
+  assert.equal(enemy.haul, 0);
+  s.fish[0].next = step;
+  tick(s);
+  assert.equal(enemy.searchUntil, undefined);
+  assert.equal(s.stars.length, 1);
+  for (let i = 0; i < 60 * (thief.duration + thief.exit + 1); i++) tick(s);
+  assert.equal(s.enemy, undefined);
+  assert.equal(s.fish.length, 2);
+  assert.equal(nextInvader(s), 'snapper');
+  s.arrival = s.time;
+  tick(s);
+  assert.equal(s.enemy?.kind, 'snapper');
+  assert.equal(nextInvader(s), 'thief');
+});
+
+test('thief cap protects the reserve and lethal held fire beats escape with one loot return', () => {
+  const { s, enemy } = grottoInvasion();
+  for (let i = 0; i < 3; i++) s.stars.push({ id: 200 + i, x: enemy.x + 30, y: enemy.y, value: 44, life: 10 });
+  for (let i = 0; i < 25; i++) tick(s);
+  assert.equal(enemy.haul, thief.cap);
+  assert.equal(enemy.loot.length, 2);
+  assert.equal(s.credits, aquariums.grotto.credits);
+  assert.equal(s.stars.length, 1);
+  s.status = 'paused';
+  const before = structuredClone(s);
+  tick(s);
+  assert.deepEqual(s, before);
+  s.status = 'running';
+  enemy.hp = 1;
+  enemy.exitAt = s.time + step;
+  enemy.fireAt = s.time + step;
+  defend(s, enemy);
+  tick(s);
+  assert.equal(s.enemy, undefined);
+  assert.deepEqual(s.stars.map(d => d.id).sort(), [200, 201, 202]);
+  assert.equal(s.bursts[0].kind, 'recovered');
+  tick(s);
+  assert.equal(s.stars.length, 3);
+  for (const drop of [...s.stars]) interact(s, drop, 0.5);
+  assert.equal(s.collected, 132);
+});
+
+test('thief departs with its haul only and peaceful play never warns', () => {
+  const { s, enemy } = grottoInvasion();
+  s.stars.push({ id: 200, x: enemy.x, y: enemy.y, value: 20, life: 10 });
+  tick(s);
+  assert.equal(enemy.haul, 20);
+  enemy.exitAt = s.time + step;
+  tick(s);
+  assert.equal(s.enemy, undefined);
+  assert.equal(s.stars.length, 0);
+  assert.equal(s.credits, aquariums.grotto.credits);
+  assert.equal(s.collected, 0);
+  const quiet = createAquarium(73, true, 'grotto');
+  quiet.fish[0].growth = guppy.growth[1];
+  quiet.time = 500;
+  tick(quiet);
+  assert.equal(quiet.arrival, undefined);
+  assert.equal(quiet.enemy, undefined);
 });

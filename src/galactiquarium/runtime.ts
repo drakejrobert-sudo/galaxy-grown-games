@@ -1,5 +1,5 @@
 import { createSpaceViewport } from '../game/three/viewport';
-import { tank } from './definitions';
+import { aquariums, tank } from './definitions';
 import { scene } from './scene';
 import { clock, type Aquarium } from './rules';
 
@@ -9,7 +9,7 @@ export function mount(el: HTMLElement, s: Aquarium, update: () => void, failure:
   let frame: number | undefined, previous: number | undefined;
   let disposed = false;
   try {
-    const paint = scene(view);
+    const paint = scene(view, s.aquarium);
     view.attach(el);
     paint(s, 0);
     function loop(now: number) {
@@ -36,7 +36,7 @@ export function mount(el: HTMLElement, s: Aquarium, update: () => void, failure:
         image.width = tank.width;
         image.height = tank.height;
         image.getContext('2d')?.drawImage(el.querySelector('canvas')!, 0, 0, image.width, image.height);
-        image.setAttribute('aria-label', 'The completed Nova Incubator in Starlight Reef');
+        image.setAttribute('aria-label', 'The completed ' + aquariums[s.aquarium].project + ' in ' + aquariums[s.aquarium].name);
         return image;
       },
       play() {

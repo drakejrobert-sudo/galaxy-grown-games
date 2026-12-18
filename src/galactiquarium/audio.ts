@@ -67,17 +67,68 @@ async function windowSeat() {
       noise.start(time + beat * offset);
     }
   }
+  return secondCycle(ctx, length, rate);
+}
+
+async function secondCycle(ctx: OfflineAudioContext, length: number, rate: number) {
   const rendered = await ctx.startRendering();
   const loop = ctx.createBuffer(1, length, rate);
   loop.copyToChannel(rendered.getChannelData(0).subarray(length), 0);
   return loop;
 }
 
-const tracks = { windowSeat };
-export function soundtrack(track: keyof typeof tracks) {
+// Starlight Through Glass — two answering phrases in 6/8. Render the preceding
+// cycle as well so the pads and trailing glass echoes wrap across the downbeat.
+async function starlightThroughGlass() {
+  const rate = 24000, eighth = 0.4;
+  const harmony = [
+    [38, 57, 60, 65, 76], [34, 53, 57, 62, 72],
+    [41, 55, 60, 64, 69], [36, 55, 62, 65, 69],
+    [38, 53, 60, 64, 69], [31, 53, 58, 62, 69],
+    [34, 53, 57, 62, 72], [33, 52, 55, 62, 71],
+  ];
+  const phrases = [
+    [81, 0, 76, 77, 0, 72], [74, 0, 0, 0, 69, 72],
+    [79, 0, 76, 0, 0, 69], [67, 0, 0, 0, 0, 0],
+    [81, 0, 84, 88, 0, 84], [82, 0, 77, 0, 74, 0],
+    [76, 77, 0, 81, 0, 72], [74, 0, 0, 0, 0, 0],
+  ];
+  const length = rate * eighth * 6 * harmony.length * 2;
+  const ctx = new OfflineAudioContext(1, length * 2, rate);
+  const out = ctx.destination;
+  for (let bar = 0; bar < harmony.length * 4; bar++) {
+    const i = bar % harmony.length;
+    const time = bar * 6 * eighth;
+    const answer = bar % 16 >= 8;
+    const [bass, ...chord] = harmony[i];
+    voice(ctx, out, time, 3.8, hz(bass), hz(bass), 0.09, 0.41);
+    chord.forEach((note, n) => {
+      const f = hz(note);
+      voice(ctx, out, time + n*0.08, 5.6, f, f, 0.042, 1.24);
+      voice(ctx, out, time + n*0.08, 4.9, f*1.004, f, 0.024, 1.45);
+    });
+    voice(ctx, out, time, 0.38, 133, 49, 0.063);
+    voice(ctx, out, time + 3*eighth, 0.19, 420, 249, 0.024);
+    phrases[i].forEach((note, step) => {
+      if (!note) return;
+      const at = time + step * eighth;
+      const f = hz(answer && step === 0 ? note - 12 : note);
+      voice(ctx, out, at, 2.8, f, f, 0.072, 0.024);
+      voice(ctx, out, at, 0.8, f*2.71, f*2.71, 0.012);
+      voice(ctx, out, at + 0.6, 2, f, f, 0.021, 0.065);
+      if (answer) voice(ctx, out, at + 1.2, 2, f*1.5, f*1.5, 0.012, 0.15);
+    });
+  }
+  return secondCycle(ctx, length, rate);
+}
+
+const tracks = { windowSeat, starlightThroughGlass };
+type Track = keyof typeof tracks;
+export function soundtrack() {
+  let track: Track = 'windowSeat';
   let ctx: AudioContext | undefined;
   let music: AudioBufferSourceNode | undefined;
-  let rendered: Promise<AudioBuffer> | undefined;
+  const rendered: Partial<Record<Track, Promise<AudioBuffer>>> = {};
   let mix: GainNode | undefined;
   let battle: Promise<AudioBuffer> | undefined;
   let chase: AudioBufferSourceNode | undefined;
@@ -131,7 +182,8 @@ export function soundtrack(track: keyof typeof tracks) {
     } catch { /* Optional browser audio session support. */ }
   }
   let active = false;
-  function resume() {
+  function resume(selected = track) {
+    track = selected;
     active = true;
     if (muted) return;
     try {
@@ -139,8 +191,8 @@ export function soundtrack(track: keyof typeof tracks) {
         const audio = ctx = new AudioContext();
         mix = audio.createGain();
         mix.connect(audio.destination);
-        rendered ??= tracks[track]();
-        void rendered.then(buffer => {
+        const loop = rendered[track] ??= tracks[track]();
+        void loop.then(buffer => {
           if (ctx !== audio) return;
           music = audio.createBufferSource();
           music.buffer = buffer;

@@ -42,6 +42,23 @@ assert.equal((await worker.fetch(new Request('https://artifact.invalid/api/rooms
   method: 'POST', headers: { Origin: 'https://artifact.invalid' },
 }), { DB: {} })).status, 403);
 
+const playtestAccess = '/api/galactiquarium/playtest';
+const verifiedDm = {
+  'oai-authenticated-user-id': 'fictional-dm',
+  'oai-authenticated-user-email': 'dm@example.invalid',
+};
+const dmEnvironment = { ROOM_DM_EMAIL: '  DM@example.invalid  ' };
+const playtest = (headers, env = dmEnvironment) => worker.fetch(new Request('https://artifact.invalid' + playtestAccess, { headers }), env);
+const dmPlaytest = await playtest(verifiedDm);
+assert.equal(dmPlaytest.headers.get('cache-control'), 'private, no-store');
+assert.deepEqual(await dmPlaytest.json(), { allowed: true });
+for (const headers of [{}, { 'oai-authenticated-user-email': 'dm@example.invalid' },
+  { ...verifiedDm, 'oai-authenticated-user-email': 'player@example.invalid' }]) {
+  assert.deepEqual(await (await playtest(headers)).json(), { allowed: false });
+}
+assert.deepEqual(await (await playtest(verifiedDm, {})).json(), { allowed: false });
+assert.equal((await request(playtestAccess, { method: 'POST' })).status, 405);
+
 assert.equal((await request('/api/campaigns')).status, 401);
 assert.equal((await worker.fetch(new Request('https://artifact.invalid/api/campaigns', {
   headers: { 'oai-authenticated-user-id': 'fictional-account', 'oai-authenticated-user-email': 'dm@example.invalid' },

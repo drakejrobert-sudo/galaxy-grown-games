@@ -19,13 +19,29 @@ export const chow = [
 export const nextFoodTier = (tier: FoodTier): 1 | 2 => tier === 0 ? 1 : 2;
 export const star = { max: 32, speed: 54, lifetime: 15 };
 export const level = {
-  name: 'Starlight Reef', track: 'windowSeat' as const, credits: 200, fish: 2,
+  name: 'Starlight Reef', project: 'Nova Incubator', victory: 'Nova activated!', track: 'windowSeat' as const, credits: 200, fish: 2,
   parts: [
     { name: 'Containment Shell', price: 300, adults: 2 },
     { name: 'Stellar Core', price: 600, adults: 3 },
     { name: 'Hatching Matrix', price: 1000, adults: 4 },
   ],
 };
+export const aquariums = {
+  reef: level,
+  grotto: {
+    name: 'Prism Grotto', project: 'Prism Beacon', victory: 'Prism Beacon lit!',
+    track: 'starlightThroughGlass' as const, credits: 240, fish: 2,
+    parts: [
+      { name: 'Anchor Frame', price: 350, adults: 2 },
+      { name: 'Prism Array', price: 650, adults: 3 },
+      { name: 'Beacon Lens', price: 1050, adults: 4 },
+    ],
+  },
+};
+export type AquariumId = keyof typeof aquariums;
+export type InvaderKind = 'snapper' | 'thief';
+export const invaderName = { snapper: 'Void Snapper', thief: 'Credit Thief' };
+
 export const shop = [
   { id: 'fish', name: guppy.name, price: guppy.cost },
   { id: 'idol', name: idol.name, price: idol.cost },
@@ -41,3 +57,9 @@ export const invasion = {
   lungeSpeed: 310, lunge: 0.42, jawOffset: 54, biteRadius: 24, recoil: 1.55,
 };
 export const farewell = 2;
+
+// Provisional Prism Grotto tuning. The haul cap uses credit value, not drop count.
+export const thief = {
+  health: 6, radius: 42, speed: 140, reach: 22, search: 2,
+  duration: 15, exit: 9, exitSpeed: 90, cap: 88,
+};

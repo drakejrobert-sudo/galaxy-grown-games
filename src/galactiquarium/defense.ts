@@ -1,5 +1,4 @@
-import { invasion } from './definitions';
-import { clamp, type Aquarium, type Point } from './rules';
+import { clamp, invaderHealth, type Aquarium, type Point } from './rules';
 
 type Mark = (index: number, p: Point, kind: string, text: string) => HTMLElement;
 
@@ -8,7 +7,7 @@ export function defense(s: Aquarium, mark: Mark, i: number) {
   const e = s.enemy;
   if (e) {
     const hp = mark(i++, { x: e.x, y: Math.max(16, e.y - 66) }, 'health', '');
-    hp.style.setProperty('--hp', e.hp / invasion.health * 100 + '%');
+    hp.style.setProperty('--hp', e.hp / invaderHealth(e.kind) * 100 + '%');
   }
   if (s.shot) {
     const age = (s.time - s.shot.at) / (s.shot.hit ? 0.21 : 0.14);
@@ -26,7 +25,7 @@ export function defense(s: Aquarium, mark: Mark, i: number) {
       const bit = mark(i++, p, b.kind, b.kind === 'eaten' ? '○' : '✦');
       bit.style.setProperty('--fade', String(1 - age));
     }
-    mark(i++, { x: clamp(b.x, 145, 655), y: b.y }, 'effect', b.kind === 'eaten' ? 'Guppy eaten' : 'Reef safe!');
+    mark(i++, { x: clamp(b.x, 145, 655), y: b.y }, 'effect', b.kind === 'eaten' ? 'Fish eaten' : b.kind === 'recovered' ? 'Loot recovered!' : 'Tank safe!');
   }
   return i;
 }
