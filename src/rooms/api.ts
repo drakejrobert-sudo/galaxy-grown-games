@@ -122,6 +122,13 @@ function toJoinedRoom(row: JoinedRow): JoinedRoom {
 }
 
 // Identity comes from the hosted Sites gateway. The test server injects fictional identities.
+export function roomsIdentity(request: Request, env: RoomEnvironment) {
+  const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
+  const accountId = email ? request.headers.get('oai-authenticated-user-id')?.trim() : undefined;
+  const dmId = accountId && email === env.ROOM_DM_EMAIL?.trim().toLowerCase() ? accountId : undefined;
+  return { accountId, dmId };
+}
+
 export async function roomApi(
   request: Request,
   env: RoomEnvironment,
@@ -129,13 +136,11 @@ export async function roomApi(
   generateCode = randomCode,
 ): Promise<Response> {
   const url = new URL(request.url);
-  const email = request.headers.get('oai-authenticated-user-email')?.trim().toLowerCase();
-  const accountId = email ? request.headers.get('oai-authenticated-user-id')?.trim() : undefined;
   const guestToken = readGuestToken(request);
 
   const db = env.DB;
   if (!db) return error('Rooms are temporarily unavailable.', 503);
-  const dmId = accountId && email === env.ROOM_DM_EMAIL?.trim().toLowerCase() ? accountId : undefined;
+  const { accountId, dmId } = roomsIdentity(request, env);
   const method = request.method;
   if (method !== 'GET' && request.headers.get('Origin') !== url.origin) {
     return error('Open Rooms from this Site to make changes.', 403);

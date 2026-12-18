@@ -19,7 +19,9 @@ Use touch or mouse, or focus the aquarium and move with arrows/WASD, then press 
 
 Feed pale green fish with drooping fins before they starve. The first five-second warning comes once 90 seconds have passed and an adult is in the tank. During defense, hold on the purple Void Snapper or aim with the keyboard and hold Space. Shots are free. Watch the Snapper open its jaws before it lunges; it can only eat a fish its jaws reach. Feeding, shopping, hunger and income pause until the Snapper leaves. Choose **Peaceful mode** before starting to skip invasions.
 
-Completing Starlight Reef saves the clear in this browser and unlocks **Prism Grotto**. Choose **Next aquarium** when ready. Prism Grotto starts with a fresh tank, and its final part lights the **Prism Beacon**. Its first invader is a Credit Thief that goes after loose stars and prisms. Collect them before it reaches them, or shoot the thief before it escapes to recover what it took.
+Completing Starlight Reef saves the clear in this browser and unlocks **Prism Grotto**. Choose **Next aquarium** when ready. Prism Grotto starts with a fresh tank, and its final part lights the **Prism Beacon**. Its first invader is a Credit Thief that goes after loose stars and prisms. Collect them before it reaches them, or shoot the thief before it escapes to recover what it took. Over the tank, the mouse shows a droplet during regular play and a targeting reticle during invasions.
+
+On Sites, the signed-in GM can choose **Playtest Prism Grotto** directly from the Galactiquarium screen. Playtest runs have fresh resources and leave saved progression alone.
 
 See the [game design](docs/galactiquarium-game-design.md), [five-phase roadmap](docs/galactiquarium-roadmap.md) and [browser playtest](docs/galactiquarium-playtest.md).
 

@@ -1,4 +1,4 @@
-import { surfaceNavigation } from '../site-navigation';
+import { isSitesBuild, surfaceNavigation } from '../site-navigation';
 import { defense } from './defense';
 import { aquariums, chow, nextFoodTier, invaderName, guppy, idol, level, pellet, shop, species, tank, type AquariumId } from './definitions';
 import { buy, canCollectDuringDefense, createAquarium, defend, interact, invaderHealth, nextInvader, offer, type Aquarium, type Point } from './rules';
@@ -35,6 +35,7 @@ app.innerHTML = `<section id="start">
   <div class="start-actions"><button id="startRun" class="primary">Start aquarium</button>
   <button id="startGrotto" hidden>Play Prism Grotto</button>
   <button id="startGuide">How to play</button></div>
+  <button id="playtestGrotto" class="dm-playtest" hidden>Playtest Prism Grotto</button>
   ${back}</article></main></section>
   <main id="game" hidden>
     <header><strong id="tank-name">✦ &nbsp;Starlight Reef</strong><b id="cash"></b><span id="count"></span>
@@ -67,6 +68,23 @@ get('mute').onclick = () => {
   get('mute').setAttribute('aria-pressed', String(muted));
   label('mute', muted ? 'Unmute' : 'Mute');
 };
+let canPlaytest = false;
+let isPlaytest = false;
+const playtestShortcut = get('playtestGrotto');
+function showPlaytestAccess() {
+  if (!playtestShortcut.isConnected) return;
+  playtestShortcut.hidden = !canPlaytest;
+  const resultShortcut = document.getElementById('resultPlaytest');
+  if (resultShortcut) resultShortcut.hidden = !canPlaytest;
+}
+async function loadPlaytestAccess() {
+  try {
+    const response = await fetch('/api/galactiquarium/playtest', { cache: 'no-store' });
+    canPlaytest = response.ok && (await response.json()).allowed === true;
+  } catch { canPlaytest = false; }
+  showPlaytestAccess();
+}
+const startPlaytest = () => start({ aquarium: 'grotto', playtest: true });
 let meals = 0;
 let combat = false;
 let warning = false;
@@ -261,7 +279,7 @@ function pauseMenu(focus = 'continue') {
     audio.combat(!!state.enemy);
     runtime?.play();
   };
-  get('restart').onclick = () => start(false, state.aquarium);
+  get('restart').onclick = () => start({ aquarium: state.aquarium, playtest: isPlaytest });
   get('pauseGuide').onclick = () => guide('pause');
   showDialog(focus);
 }
@@ -287,13 +305,14 @@ function summary(run: Pick<Clear, 'raised' | 'collected' | 'time'>) {
   return `${run.raised} adults raised · ◆ ${run.collected} collected · ${Math.floor(run.time / 60)}m ${Math.floor(run.time % 60)}s`;
 }
 
-function completed(aquarium: AquariumId, run: Clear, photo?: HTMLCanvasElement, advanceFailed = false) {
+function completed(aquarium: AquariumId, run: Clear, photo?: HTMLCanvasElement, advanceFailed = false, playtest = false) {
   const info = aquariums[aquarium];
   const message = advanceFailed ? 'Prism Grotto could not open. You can try again when WebGL 2 is available.'
     : aquarium === 'reef' ? 'Something is stirring inside…' : 'The beacon lights up the grotto.';
-  const storageNotice = progress.sessionOnly ? '<br>Progress is available for this visit only.' : '';
+  const storageNotice = playtest ? '<br>Playtest run'
+    : progress.sessionOnly ? '<br>Progress is available for this visit only.' : '';
   dialog(info.victory, message + '<br>' + summary(run) + storageNotice, 'Play again',
-    () => start(false, aquarium), aquarium);
+    () => start({ aquarium, playtest }), aquarium);
   if (photo) modal.querySelector('h2')!.after(photo);
   if (aquarium === 'reef') {
     const replay = get('continue');
@@ -305,7 +324,7 @@ function completed(aquarium: AquariumId, run: Clear, photo?: HTMLCanvasElement, 
     next.onclick = () => {
       if (next.disabled) return;
       next.disabled = true;
-      void start(false, 'grotto', () => completed(aquarium, run, photo, true));
+      void start({ aquarium: 'grotto', onFailure: () => completed(aquarium, run, photo, true) });
     };
     const mode = document.createElement('label');
     mode.className = 'peace result-peace';
@@ -314,7 +333,14 @@ function completed(aquarium: AquariumId, run: Clear, photo?: HTMLCanvasElement, 
     const toggle = mode.querySelector('input')!;
     toggle.checked = setting.checked;
     toggle.onchange = () => { setting.checked = toggle.checked; };
+    const shortcut = document.createElement('button');
+    shortcut.id = 'resultPlaytest';
+    shortcut.className = 'dm-playtest';
+    shortcut.textContent = 'Playtest Prism Grotto';
+    shortcut.hidden = !canPlaytest;
+    shortcut.onclick = startPlaytest;
     replay.before(mode, next);
+    replay.after(shortcut);
     next.focus();
   }
 }
@@ -326,21 +352,25 @@ function result() {
   let photo: HTMLCanvasElement | undefined;
   const run = { completedAt: Date.now(), time: state.time, raised: state.raised, collected: state.collected };
   if (won) {
-    progress.complete(aquarium, run);
-    updateAvailability();
+    if (!isPlaytest) {
+      progress.complete(aquarium, run);
+      updateAvailability();
+    }
     try { photo = runtime?.photograph(); } catch { /* A dropped context cannot undo the clear. */ }
     label('cash', '◆ ' + state.credits);
     label('progress', info.parts.length + '/' + info.parts.length + ' parts · ' + info.victory.replace(/!$/, ''));
     get('assembly').lastElementChild?.classList.add('built');
   }
   dispose();
-  if (won) return completed(aquarium, run, photo);
+  if (won) return completed(aquarium, run, photo, false, isPlaytest);
   dialog(aquarium === 'reef' ? 'Reef out of supplies' : 'Grotto out of supplies',
     'There is no way to raise another adult with the remaining food and credits. Keep a feeding reserve next time.<br>' + summary(run),
-    'Play again', () => start(false, aquarium));
+    'Play again', () => start({ aquarium, playtest: isPlaytest }));
 }
-async function start(recover = false, aquarium: AquariumId = 'reef', onFailure?: () => void) {
-  if (aquarium === 'grotto' && !progress.current.reef) return;
+type Start = { recover?: boolean; aquarium?: AquariumId; onFailure?: () => void; playtest?: boolean };
+async function start({ recover = false, aquarium = 'reef', onFailure, playtest = false }: Start = {}) {
+  if (!recover && (playtest ? !canPlaytest || aquarium !== 'grotto'
+    : aquarium === 'grotto' && !progress.current.reef)) return;
   dispose();
   const id = generation;
   guideOrigin = undefined;
@@ -349,10 +379,13 @@ async function start(recover = false, aquarium: AquariumId = 'reef', onFailure?:
   get('game').hidden = false;
   get('game').inert = true;
   delete get('shop').dataset.snapshot;
-  if (!recover) state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0],
-    (get('peaceful') as HTMLInputElement).checked, aquarium);
+  if (!recover) {
+    isPlaytest = playtest;
+    state = createAquarium(crypto.getRandomValues(new Uint32Array(1))[0],
+      (get('peaceful') as HTMLInputElement).checked, aquarium);
+  }
   const info = aquariums[state.aquarium];
-  label('tank-name', '✦  ' + info.name);
+  label('tank-name', '✦  ' + info.name + (isPlaytest ? ' · Playtest' : ''));
   label('project', info.project);
   combat = warning = false;
   shot = state.shot;
@@ -369,7 +402,7 @@ async function start(recover = false, aquarium: AquariumId = 'reef', onFailure?:
     dispose();
     if (onFailure) return onFailure();
     dialog('Aquarium interrupted', 'The reef needs WebGL 2. Check graphics support or your connection. Your run is frozen.',
-      'Try again', () => start(true));
+      'Try again', () => start({ recover: true }));
   }
   try {
     const { mount } = await import('./runtime');
@@ -386,7 +419,7 @@ async function start(recover = false, aquarium: AquariumId = 'reef', onFailure?:
       if (point) update();
     }, (p, radius) => canCollectDuringDefense(state, p, radius));
     get('game').inert = false;
-    if (!recover && aquarium === 'grotto') {
+    if (!recover && aquarium === 'grotto' && !playtest) {
       progress.advance(Date.now());
       onFailure = undefined;
     }
@@ -403,7 +436,9 @@ for (const { id } of shop) get(id).onclick = () => {
   update();
 };
 get('startRun').onclick = () => start();
-get('startGrotto').onclick = () => start(false, 'grotto');
+get('startGrotto').onclick = () => start({ aquarium: 'grotto' });
+playtestShortcut.onclick = startPlaytest;
+if (isSitesBuild) void loadPlaytestAccess();
 if (progress.current.reef && progress.current.advancedAt === undefined)
   completed('reef', progress.current.reef);
 get('startGuide').onclick = () => guide('start');
@@ -424,4 +459,4 @@ window.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('blur', pause);
 window.addEventListener('pagehide', () => { clear(); dispose(); });
-window.addEventListener('pageshow', e => { if (e.persisted && state && (state.status === 'paused' || state.status === 'running')) void start(true); });
+window.addEventListener('pageshow', e => { if (e.persisted && state && (state.status === 'paused' || state.status === 'running')) void start({ recover: true }); });
