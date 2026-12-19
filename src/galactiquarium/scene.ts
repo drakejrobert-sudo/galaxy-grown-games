@@ -1,3 +1,4 @@
+import { barracudaSchool } from './barracuda';
 import {
   CanvasTexture, ConeGeometry, DirectionalLight, HemisphereLight, InstancedMesh,
   MeshStandardMaterial, MeshBasicMaterial, Object3D, OrthographicCamera, RingGeometry,
@@ -26,10 +27,10 @@ export function scene(view: SpaceViewport, aquarium: AquariumId) {
   const sun = new DirectionalLight(0xfff7e5, 2.1);
   sun.position.set(1, 3, 3);
   view.scene.add(sun, new HemisphereLight(0xfffaff, 0xf4baff, 1.9));
-  const spawn = { guppy: school(view, 'guppy'), idol: school(view, 'idol') };
+  const spawn = { guppy: school(view, 'guppy'), idol: school(view, 'idol'), barracuda: barracudaSchool(view) };
   const predator = snapper(view);
   const pickpocket = isGrotto ? thiefModel(view) : undefined;
-  const pools: Record<keyof typeof spawn, ReturnType<typeof spawn.guppy>[]> = { guppy: [], idol: [] };
+  const pools: Record<keyof typeof spawn, ReturnType<typeof spawn.guppy>[]> = { guppy: [], idol: [], barracuda: [] };
   const obj = new Object3D();
   function batch(geometry: ConeGeometry | RingGeometry | SphereGeometry,
     material: MeshStandardMaterial | MeshBasicMaterial, count: number) {
@@ -71,7 +72,7 @@ export function scene(view: SpaceViewport, aquarium: AquariumId) {
     const t = s.time;
     predator(s);
     pickpocket?.(s);
-    const used = { guppy: 0, idol: 0 };
+    const used = { guppy: 0, idol: 0, barracuda: 0 };
     function pose(f: Aquarium['fish'][number], death?: number) {
       const kind = f.species;
       const index = used[kind]++;
@@ -81,7 +82,7 @@ export function scene(view: SpaceViewport, aquarium: AquariumId) {
     }
     for (const f of s.fish) pose(f);
     for (const { fish, until } of s.farewells) pose(fish, Math.max(0, 1 - (until - t) / farewell));
-    for (const kind of ['guppy', 'idol'] as const)
+    for (const kind of ['guppy', 'idol', 'barracuda'] as const)
       for (let i = used[kind]; i < pools[kind].length; i++) pools[kind][i].root.visible = false;
     for (let i = 0; i < leaves.count; i++) {
       const h = 12 + i * 71 % 37, x = 16 + i * 43 % 243;

@@ -1,6 +1,6 @@
 import { isSitesBuild, surfaceNavigation } from '../site-navigation';
 import { defense } from './defense';
-import { aquariums, chow, nextFoodTier, invaderName, guppy, idol, level, pellet, shop, species, tank, type AquariumId } from './definitions';
+import { barracuda, lasers, aquariums, chow, nextFoodTier, invaderName, guppy, idol, level, pellet, shop, species, tank, type AquariumId } from './definitions';
 import { buy, canCollectDuringDefense, createAquarium, defend, interact, invaderHealth, nextInvader, offer, type Aquarium, type Point } from './rules';
 import { soundtrack } from './audio';
 import { controls } from './input';
@@ -119,7 +119,19 @@ function draw() {
     el.style.setProperty('--flake-spread', spread + 'px');
     el.style.setProperty('--flake-opacity', String(opacity));
   }
-  for (const d of state.stars) mark(i++, d, (d.value === idol.income ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''), d.value === idol.income ? '◈' : '★');
+  for (const d of state.stars) {
+    const crystal = d.value === barracuda.income, prism = d.value === idol.income;
+    mark(i++, d, (crystal ? 'coin crystal' : prism ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''),
+      crystal ? '♦' : prism ? '◈' : '★');
+  }
+  if (!state.enemy) for (const f of state.fish) {
+    if (state.fish.some(h => h.hunt?.prey === f.id)) mark(i++, f, 'hunted', '');
+    if (f.species === 'barracuda' && f.hunger >= barracuda.hungry) {
+      const cue = f.hunt ? (f.hunt.elapsed + 1e-9 >= barracuda.windup ? '!' : Math.ceil(barracuda.windup - f.hunt.elapsed) + 's')
+        : Math.ceil(barracuda.starvation - f.hunger) + 's';
+      mark(i++, { x: f.x, y: f.y - 42 }, 'hunger', cue);
+    }
+  }
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
   i = defense(state, mark, i);
   for (; i < overlay.length; i++) overlay[i].hidden = true;
@@ -175,7 +187,7 @@ function update() {
     label('alert', invaderName[nextInvader(state)] + ' in ' + Math.ceil(state.arrival - state.time) + 's'
       + (nextInvader(state) === 'thief' ? ' · Bank loose credits' : ''));
   draw();
-  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.foodTier, state.pelletLimit, combat, state.ending].join();
+  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.foodTier, state.pelletLimit, state.laser, combat, state.ending].join();
   if (get('shop').dataset.snapshot !== snapshot) {
     get('shop').dataset.snapshot = snapshot;
     updateShop();
@@ -188,6 +200,10 @@ function update() {
       : enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
     label('feedback', invaderName[enemy.kind] + ' ' + enemy.hp + '/' + invaderHealth(enemy.kind) + ' · ' + tell);
   }
+  else if (state.fish.some(f => f.hunt)) label('feedback', state.fish.length >= guppy.max
+    ? 'Hunting · Tank full!' : state.credits < guppy.cost ? 'Hunting · Collect credits!' : 'Hunting · Buy a Guppy to redirect!');
+  else if (state.fish.some(f => f.species === 'barracuda' && f.hunger >= barracuda.hungry))
+    label('feedback', 'Hungry Barracuda · Buy a Guppy!');
   else if (warning) label('feedback', nextInvader(state) === 'thief'
     ? 'Collect loose stars and prisms before the thief reaches them' : 'Get ready to defend your fish');
   else if (state.time >= feedbackUntil) {
@@ -207,16 +223,20 @@ function updateShop() {
   for (const item of shop) {
     const button = get(item.id) as HTMLButtonElement;
     const { name, price, reason } = offer(state, item);
+    if (item.id === 'laser') button.hidden = state.peaceful;
     button.disabled = !!reason || state.ending;
     const text = reason === 'Max level' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
     const nextTier = nextFoodTier(state.foodTier);
     const current = chow[state.foodTier], next = chow[nextTier];
-    const hint = item.id === 'food' ? next.nutrition + '× nutrition'
+    const hint = item.id === 'laser' ? (state.laser === 0 ? lasers[1].rate + ' shots/sec' : lasers[2].damage + ' damage per hit')
+      : item.id === 'barracuda' ? 'Eats fish · ♦ ' + barracuda.income
+      : item.id === 'food' ? next.nutrition + '× nutrition'
       : item.id === 'capacity' ? 'Active pellet limit' : item.id === 'fish' ? 'Steady earner'
       : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
     const swatch = item.id === 'food' ? '<i aria-hidden="true" class="food-icon pellet-' + nextTier + '"></i>' : '';
     const html = `<span>${swatch}${name}</span><em>${hint}</em><b>${text}</b>`;
     if (button.dataset.label !== html) { button.innerHTML = html; button.dataset.label = html; }
+    if (item.id === 'barracuda') button.setAttribute('aria-label', name + ' · Eats fish · ' + text);
     button.title = item.id === 'food'
       ? current.name + ' active. ' + (state.foodTier === 2 ? 'Fully upgraded.' : next.name + ' gives ' + next.nutrition + '× nutrition' + (state.foodTier === 1 ? ', keeps fish full longer, and stays in the water 6 seconds longer.' : ' and keeps fish full longer.'))
       : reason || (item.id === 'idol' ? 'Drops 44 credits as an adult; needs food sooner' : name);
@@ -245,7 +265,10 @@ function guide(origin: GuideOrigin) {
       <p>Tap near fish to drop food for 5 credits. You can have up to three pellets in the water at first. Buy more slots for this run without changing food quality. Feed pale green fish with drooping fins first. Collect gold stars from adult Star Guppies. Nebula Idols drop bigger prisms but get hungry sooner.</p>
       <h3>Upgrade &amp; hatch</h3>
       <p>Upgrade Space Flakes to Galactic Pellets (double nutrition), then Nova Pellets (triple nutrition and 6 extra seconds in the water). Raise four adults and buy all three Nova Incubator parts.</p>
+      <h3>Feed the hunter</h3>
+      <p>Void Barracudas eat fish, even each other. They hunt after 30 seconds, picking the cheapest species first and then the youngest. Watch for brackets and glowing eyes. Buy a Guppy before the bite to redirect the chase. Once prey runs out, restock within 15 seconds of hunger. Each meal pays 50 credits. Tap pink crystals for 100 each.</p>
       <h3>Defend the reef</h3>
+      <p>Upgrade your laser for faster fire, then double damage. Upgrades last one run.</p>
       <p>Hold on an invader to fire. Feeding and shopping pause during attacks. In Prism Grotto you can still tap loose stars and prisms while the Credit Thief is in the tank. Choose Peaceful mode before starting to play without invasions.</p>
       <h3>Keyboard &amp; sound</h3>
       <p>Use arrows or WASD to aim, Space or Enter to act, and P or Esc to pause. On iPhone, Silent Mode can silence audio; tap Mute then Unmute to request playback.</p>

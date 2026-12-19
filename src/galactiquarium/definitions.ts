@@ -7,7 +7,18 @@ export const idol = {
   unlock: 1, name: 'Nebula Idol', cost: 165, growth: [3, 7], speed: 48, chase: 156,
   hungry: 7, warning: 23, starvation: 44, income: 44, interval: 10, variation: 2,
 };
-export const species = { guppy, idol };
+// Provisional prices, payouts and swim speeds for both aquariums.
+export const barracuda = {
+  name: 'Void Barracuda', cost: 1000, growth: [0, 0], speed: 72, chase: 285,
+  hungry: 30, warning: 30, starvation: 45, windup: 2, bite: 50,
+  meal: 50, income: 100, interval: 10, variation: 0,
+};
+export const lasers = [
+  { name: 'Standard', price: 0, rate: 5, damage: 1 },
+  { name: 'Rapid laser', price: 500, rate: 7, damage: 1 },
+  { name: 'Plasma laser', price: 1500, rate: 7, damage: 2 },
+] as const;
+export const species = { guppy, idol, barracuda };
 export type Species = keyof typeof species;
 export const pellet = { price: 5, max: 3, speed: 44 };
 // Run-only capacity and prices are playtest values.
@@ -53,12 +64,14 @@ export const shop = [
   { id: 'food', name: chow[1].name, price: chow[1].price },
   { id: 'part', name: 'Nova Incubator', price: level.parts[0].price },
   { id: 'capacity', name: 'Pellets', price: capacityUpgrades[0].price },
+  { id: 'barracuda', name: barracuda.name, price: barracuda.cost },
+  { id: 'laser', name: lasers[1].name, price: lasers[1].price },
 ] as const;
 export type Item = typeof shop[number]['id'];
 
 // Provisional Phase 2A playtest tuning, in seconds and tank coordinates.
 export const invasion = {
-  calm: 90, warning: 5, health: 8, duration: 25, cooldown: 0.2, radius: 50,
+  calm: 90, warning: 5, health: 8, duration: 25, cooldown: 1 / lasers[0].rate, radius: 50,
   speed: 112, windupRange: 145, windupGap: 103, windup: 0.85,
   lungeSpeed: 310, lunge: 0.42, jawOffset: 54, biteRadius: 24, recoil: 1.55,
 };
