@@ -13,6 +13,8 @@ export function defense(s: Aquarium, mark: Mark, i: number) {
     const age = (s.time - s.shot.at) / (s.shot.hit ? 0.21 : 0.14);
     if (age < 1) {
       const burst = mark(i++, s.shot, s.shot.hit ? 'plasma hit' : 'plasma miss', '');
+      burst.classList.toggle('rapid', s.laser === 1);
+      burst.classList.toggle('charged', s.laser === 2);
       burst.style.setProperty('--bloom', String(0.55 + age * 0.9));
       burst.style.setProperty('--fade', String((1 - age) ** 0.7));
     }

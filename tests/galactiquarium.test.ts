@@ -695,3 +695,212 @@ for (const aquarium of ['reef', 'grotto'] as const) {
     assert.equal(createAquarium(42, true, aquarium).pelletLimit, 3);
   });
 }
+
+function stocked(count = 1) {
+  const s = createAquarium(157);
+  s.credits = 15000;
+  for (let i = 0; i < count; i++) buy(s, 'barracuda');
+  return s;
+}
+
+test('Barracuda starts full, ignores pellets, produces two crystals and gives a full warning even at contact', () => {
+  const s = stocked(), hunter = s.fish[2];
+  assert.equal(s.credits, 14000);
+  interact(s, hunter, 10);
+  tick(s);
+  assert.equal(s.food.length, 1);
+  advance(s, 10 - step);
+  assert.deepEqual(s.stars.map(d => d.value), [100]);
+  interact(s, s.stars[0], 10);
+  advance(s, 10);
+  interact(s, s.stars[0], 10);
+  assert.equal(s.collected, 200);
+  advance(s, 10 - step);
+  assert.equal(hunter.hunt, undefined);
+  tick(s);
+  assert.equal(hunter.hunt?.prey, s.fish[1].id);
+  assert.equal(s.stars.length, 0);
+  for (let i = 0; i < 119; i++) {
+    Object.assign(s.fish[1], { x: hunter.x, y: hunter.y });
+    tick(s);
+  }
+  assert.equal(s.fish.length, 3);
+  tick(s);
+  assert.equal(s.fish.length, 2);
+  assert.equal(hunter.hunger, 0);
+  assert.equal(s.credits, 14245);
+  assert.equal(s.raised, 0);
+});
+
+test('species price beats age, new Guppy redirects a live lunge without another windup', () => {
+  const s = stocked(), hunter = s.fish[2];
+  s.raised = 1;
+  for (const f of s.fish.slice(0, 2)) f.growth = 5;
+  buy(s, 'idol');
+  Object.assign(hunter, { hunger: 30, x: 62, y: 62 });
+  Object.assign(s.fish[1], { x: 730, y: 540 });
+  advance(s, 2.1);
+  assert.equal(hunter.hunt?.prey, 2);
+  const elapsed = hunter.hunt!.elapsed;
+  buy(s, 'fish');
+  const fresh = s.fish.at(-1)!;
+  assert.equal(hunter.hunt?.prey, fresh.id);
+  assert.equal(hunter.hunt?.elapsed, elapsed);
+  advance(s, 3);
+  assert.ok(!s.fish.includes(fresh));
+  assert.deepEqual(s.fish.map(f => f.id), [1, 2, 3, 4]);
+});
+
+test('shared capacity, competing hunters and a lone survivor with a 15 second deadline', () => {
+  const s = stocked(10);
+  assert.equal(buy(s, 'barracuda'), 'Tank full');
+  assert.equal(buy(s, 'fish'), 'Tank full');
+  s.fish = s.fish.slice(2, 4);
+  const [first, second] = s.fish;
+  for (const f of s.fish) Object.assign(f, { hunger: 30, x: 62, y: 62 });
+  tick(s);
+  assert.equal(first.hunt?.prey, second.id);
+  assert.equal(second.hunt?.prey, first.id);
+  advance(s, 2);
+  assert.deepEqual(s.fish, [first]);
+  assert.equal(s.credits, 5050);
+  advance(s, 45 - step);
+  assert.equal(s.fish.length, 1);
+  tick(s);
+  assert.equal(s.fish.length, 0);
+  assert.equal(s.status, 'running');
+  buy(s, 'fish');
+  assert.equal(s.fish[0].species, 'guppy');
+});
+
+test('last meal, future and loose crystals all count toward recovery until they expire', () => {
+  const s = stocked(), hunter = s.fish[2];
+  s.fish.shift();
+  hunter.hunger = 30;
+  s.credits = 0;
+  advance(s, 5);
+  assert.deepEqual(s.fish, [hunter]);
+  assert.equal(s.credits, 50);
+  advance(s, 21);
+  assert.equal(s.status, 'running');
+  const saved = structuredClone(s);
+  interact(saved, saved.stars[0], 5);
+  buy(saved, 'fish');
+  assert.equal(saved.status, 'running');
+  assert.equal(saved.credits, 50);
+  advance(s, 15);
+  assert.equal(s.status, 'lost');
+});
+
+test('pause and invasion freeze a hunt and block purchases', () => {
+  const s = stocked(), hunter = s.fish[2];
+  hunter.hunger = 30;
+  s.arrival = 0;
+  tick(s);
+  const elapsed = hunter.hunt!.elapsed;
+  const hunger = hunter.hunger;
+  assert.equal(buy(s, 'laser'), 'Defending reef');
+  assert.equal(buy(s, 'barracuda'), 'Defending reef');
+  advance(s, 1);
+  s.status = 'paused';
+  advance(s, 1);
+  assert.equal(hunter.hunt?.elapsed, elapsed);
+  assert.equal(hunter.hunger, hunger);
+});
+
+test('laser prices, independent upgrades, exact held rate, cap and run reset', () => {
+  const quiet = createAquarium(158, true);
+  quiet.credits = 5000;
+  assert.equal(buy(quiet, 'laser'), 'No invasions');
+  const s = createAquarium(158);
+  assert.equal(buy(s, 'laser'), 'Need credits');
+  s.credits = 2150;
+  buy(s, 'laser');
+  buy(s, 'capacity');
+  assert.equal(s.credits, 1500);
+  assert.equal(s.laser, 1);
+  const rapid = structuredClone(s);
+  rapid.arrival = 0;
+  tick(rapid);
+  defend(rapid, rapid.enemy!, 1000);
+  advance(rapid, 1 - step);
+  assert.equal(rapid.enemy!.hp, 1);
+  tick(rapid);
+  assert.equal(rapid.enemy, undefined);
+  buy(s, 'laser');
+  assert.equal(s.credits, 0);
+  assert.equal(s.laser, 2);
+  assert.equal(buy(s, 'laser'), 'Max level');
+  assert.equal(createAquarium(158).laser, 0);
+});
+
+for (const aquarium of ['reef', 'grotto'] as const) {
+  test(aquarium + ': plasma defeats invader once, including overkill and release', () => {
+    const s = createAquarium(158, false, aquarium);
+    s.credits = 2100;
+    buy(s, 'laser');
+    buy(s, 'laser');
+    s.arrival = 0;
+    tick(s);
+    const e = s.enemy!;
+    if (e.kind === 'thief') {
+      e.loot.push({ id: 400, x: 0, y: 0, life: 2, value: 44 });
+      e.haul = 44;
+    }
+    const hits = e.hp / 2;
+    e.hp--;
+    for (let n = 0; n < hits; n++) {
+      assert.equal(s.enemy, e);
+      defend(s, e);
+      defend(s);
+      const hp = e.hp;
+      advance(s, 0.2);
+      assert.equal(e.hp, hp);
+    }
+    assert.equal(e.hp, 0);
+    assert.equal(s.enemy, undefined);
+    assert.equal(s.bursts.length, 1);
+    assert.equal(s.stars.length, aquarium === 'grotto' ? 1 : 0);
+  });
+}
+
+test('last 100 credits can buy prey right before starvation and the rescue still gives a full warning', () => {
+  const s = stocked(), hunter = s.fish[2];
+  s.fish = [hunter];
+  hunter.hunger = 44.9;
+  hunter.next = 30;
+  s.credits = 100;
+  tick(s);
+  assert.equal(s.status, 'running');
+  buy(s, 'fish');
+  advance(s, 2);
+  assert.equal(s.fish.length, 2);
+  advance(s, 4);
+  assert.deepEqual(s.fish, [hunter]);
+  assert.equal(s.credits, 50);
+  assert.equal(s.status, 'running');
+});
+
+test('Barracuda launches on a straight line, then turns for a Guppy purchased mid-strike', () => {
+  const s = stocked(), hunter = s.fish[2], prey = s.fish[1];
+  Object.assign(hunter, { x: 100, y: 150, hunger: 30 });
+  Object.assign(prey, { x: 560, y: 150, target: { x: 738, y: 150 }, wander: 4 });
+  advance(s, 2);
+  assert.equal(hunter.x, 100);
+  tick(s);
+  const heading = hunter.hunt!.heading;
+  const start = { x: hunter.x, y: hunter.y, preyY: prey.y };
+  Object.assign(prey, { target: { x: 680, y: 530 }, vy: 56 });
+  advance(s, 0.3);
+  assert.ok(prey.y - start.preyY > 10);
+  assert.equal(hunter.hunt!.heading, heading);
+  assert.ok(hunter.x - start.x > 110);
+  assert.ok(Math.abs(hunter.y - start.y - (hunter.x - start.x) * Math.tan(heading)) < 0.01);
+  buy(s, 'fish');
+  const rescue = s.fish.at(-1)!;
+  assert.equal(hunter.hunt!.prey, rescue.id);
+  assert.ok(hunter.hunt!.elapsed > 2);
+  advance(s, 3);
+  assert.ok(s.fish.includes(prey));
+  assert.ok(!s.fish.includes(rescue));
+});

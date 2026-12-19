@@ -21,6 +21,8 @@ Feed pale green fish with drooping fins before they starve. The first five-secon
 
 Completing Starlight Reef saves the clear in this browser and unlocks **Prism Grotto**. Choose **Next aquarium** when ready. Prism Grotto starts with a fresh tank, and its final part lights the **Prism Beacon**. Its first invader is a Credit Thief that goes after loose stars and prisms. Collect them before it reaches them, or shoot the thief before it escapes to recover what it took. Over the tank, the mouse shows a droplet during regular play and a targeting reticle during invasions.
 
+Void Barracudas earn pink crystals and eat other fish. Watch for red eyes and two quick tail beats and buy a younger Guppy before contact to divert a hunt. Without Guppies or Idols, hunters turn on each other. Outside Peaceful mode, buy Rapid laser for faster shots and Plasma laser for double damage. [See feeding, payouts and defense](docs/galactiquarium-game-design.md#void-barracuda-and-lasers).
+
 On Sites, the signed-in GM can choose **Playtest Prism Grotto** directly from the Galactiquarium screen. Playtest runs have fresh resources and leave saved progression alone.
 
 See the [game design](docs/galactiquarium-game-design.md), [five-phase roadmap](docs/galactiquarium-roadmap.md) and [browser playtest](docs/galactiquarium-playtest.md).

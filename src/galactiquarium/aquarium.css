@@ -139,7 +139,7 @@ dialog[data-screen="guide"] { width:min(92vw,480px) }
   #cover { width:min(60vw,29dvh) }
 }
 @media (orientation:portrait),(max-width:540px),(max-height:540px) {
-  #shop #capacity { grid-column:1/-1; display:flex; flex-direction:row; gap:8px; justify-content:center; align-items:center }
+  #shop #laser { grid-column:1/-1; display:flex; flex-direction:row; gap:8px; justify-content:center; align-items:center }
 }
 @media (max-height:680px) and (orientation:landscape) {
   #shop em,#assembly { display:none }
@@ -235,3 +235,31 @@ dialog:has(canvas) p { margin:6px 0 }
 #start .dm-playtest { margin:10px 0 }
 dialog .dm-playtest { display:block; margin:8px auto }
 dialog .dm-playtest[hidden] { display:none }
+.coin.crystal { color:#ffb9fc; font-size:clamp(28px,6cqw,60px); -webkit-text-stroke:1px white; text-shadow:0 3px #b31e87,0 0 12px #ff54d2 }
+.plasma.rapid { filter:hue-rotate(135deg) }
+.plasma.charged { filter:hue-rotate(265deg) drop-shadow(0 0 6px #fba7ff); outline:2px solid #ffdfff }
+@media (orientation:landscape) and (max-height:850px) {
+  #shop button { padding:4px; font-size:14px }
+  #assembly { margin:4px 0 }
+}
+@media (orientation:landscape) and (max-height:740px) {
+  #shop em { display:none }
+  #shop button { font-size:13px; padding:2px }
+}
+@media (orientation:landscape) and (max-height:370px) {
+  #project { display:none }
+  #shop { gap:3px }
+  #shop button { font-size:12px; padding:1px; line-height:1 }
+  #shop b { font-size:13px }
+}
+
+@media (max-height:740px),(max-width:540px) {
+  #shop #barracuda span::after { content:' · Eats fish'; color:#ffdb91; font-size:11px }
+}
+@media (orientation:portrait) and (min-height:720px) and (max-width:600px) {
+  #shop #barracuda span::after { content:none }
+}
+@media (orientation:landscape) and (max-height:540px) {
+  #shop button { line-height:1.05 }
+  #shop #barracuda span::after { display:block; content:'Eats fish' }
+}

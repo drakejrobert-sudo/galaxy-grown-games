@@ -115,12 +115,14 @@ async function play(page, snap) {
       assert.ok((await resources()).some(url => /viewport[.-]/.test(url)));
       await page.waitForTimeout(900);
       if (await page.isVisible('#continue')) await click('#continue');
+      assert.equal(await page.isVisible('#laser'), !await page.isChecked('#peaceful'));
+      assert.ok(await page.isDisabled('#barracuda'));
       await snap('play-' + width);
       assert.equal(await page.locator('#count').textContent(), '2 fish');
       assert.equal(await page.locator('#marks .meal').count(), 0);
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth && document.body.scrollHeight <= innerHeight));
       assert.ok(await page.evaluate(() => ['#feedback', '#tank', ...Array.from(
-        document.querySelectorAll('#shop button'), el => '#' + el.id
+        document.querySelectorAll('#shop button:not([hidden])'), el => '#' + el.id
       )].every(selector => {
         const r = document.querySelector(selector).getBoundingClientRect();
         return r.width > 0 && r.height > 0 && r.top >= 0 && r.left >= 0

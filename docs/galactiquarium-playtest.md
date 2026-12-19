@@ -60,3 +60,32 @@ Based on main 5f713a7. Run the checks above and `node scripts/browser-reef-defen
 - The five-second invasion warning remains. Follow the Snapper’s open jaws rather than a prey marker or timer. Let one lunge land, then try saving the fish. Compare a missed lunge, the jaw recoil, and clearing the threat before contact. Check readability at phone size.
 - Void Rush uses the first eight bars of the approved original listening draft, exported from the source recording at 166 BPM. The game preloads it during the warning, starts it when the Snapper enters, and returns to Window Seat on defeat or retreat. Check the transition, mute and Silent Mode on physical iPhone Safari; simulated touch checks do not cover its speaker.
 - A synthetic 80-seed, two-fish test with no defensive fire put first contact 2.37–7.53 seconds after arrival (median about 3.7 seconds). This measures the simulation only; reaction time and fairness are still owner playtest checks.
+
+## Void Barracuda and laser upgrades · #157 and #158
+
+Combined branch from de5aef0. The PR records the tested commit and hosted release. Prices and payouts are provisional.
+
+- Node 22.19 passed 494 tests, including 44 aquarium rules tests. The clean Pages and Sites builds passed the base-path checks and the Worker check. Build from tracked files to exclude Finder metadata.
+- Chromium 147 passed the Pages layout, lifecycle, audio graph and WebGL fallback checks at desktop 1180×800 and emulated touch 320×568, 390×844, 844×390 and 568×320. The accelerated Sites invasion checks passed for both aquariums at 390×844, 1180×800 and 568×320 during development.
+- A local fixture supplied credits and advanced hunger. Touch purchases upgraded both lasers and added a Barracuda. A Guppy bought during the warning diverted the hunter, both original fish survived, and the upgraded plasma effect appeared. Checked 390×844, 1180×800 and 568×320. These checks do not measure human reaction time.
+- The Sites view was 40.48 kB minified and 16.57 kB gzip. The aquarium runtime was 19.95 kB and 8.73 kB. On desktop Chromium emulating 390×844, 120 frame intervals in a fresh two-fish tank had a median of 8.3 ms and a 95th percentile of 9.6 ms. This sample does not cover a full tank or physical devices.
+
+### Income comparison
+
+A 180-second simulation used seed 157, Peaceful mode, two adult Guppies and 3,000 starting credits. Every quarter second it collected drops, fed hungry Guppies when the tank had no pellet, and bought up to one replacement Guppy to keep one spare per active hunter. The time columns measure available cash against the two laser thresholds, without spending it. This checks a managed midgame tank, not a fresh run.
+
+| Barracudas | Meals | Time to 500 | Time to 2,000 | Ending credits |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | 0 s | 0 s | 3,500 |
+| 1 | 5 | 0 s | 9.25 s | 3,325 |
+| 3 | 15 | 20 s | 117.75 s | 3,005 |
+
+### Owner playtest
+
+On iPhone and iPad Safari, check the shop in both orientations. Buy a hunter, watch the pink drops, divert a chase during the two-second warning and try two hunters with no Guppies or Idols. Compare the time to afford both upgrades against buying the next part. Test held fire against both enemies, pause, restart and check Peaceful mode. Record reaction time, readability and sound with Silent Mode on and off.
+
+### Barracuda charge refinement after v51
+
+Watch the eyes, body and tail without a timer, prey brackets or hunting message. Check that the two beats read on a phone, the initial lunge follows a straight line and a Guppy bought mid-strike still diverts the hunter. The two-second warning remains.
+
+Chromium 147 with a local credit and hunger fixture verified the unmarked hunt and touch redirect after launch at 390×844, 1180×800 and 568×320. A 60 Hz pose check observed two full tail strokes followed by a tucked glide. Repeating the managed tank simulation above gave 3,500, 3,305 and 3,005 credits with zero, one and three hunters. Physical Safari and owner feedback remain pending.

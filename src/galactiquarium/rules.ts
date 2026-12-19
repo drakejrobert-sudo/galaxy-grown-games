@@ -1,10 +1,11 @@
-import { capacityUpgrades, chow, nextFoodTier, farewell, guppy, invasion, aquariums, thief, pellet, shop, species, star, tank, type AquariumId, type FoodTier, type InvaderKind, type Item, type Species } from './definitions.ts';
+import { barracuda, lasers, capacityUpgrades, chow, nextFoodTier, farewell, guppy, invasion, aquariums, thief, pellet, shop, species, star, tank, type AquariumId, type FoodTier, type InvaderKind, type Item, type Species } from './definitions.ts';
 
 export type Point = { x: number; y: number };
 type Drop = Point & { id: number; life: number; value: number };
 type Pellet = Drop & { tier: FoodTier };
 export type Fish = Point & {
   id: number; species: Species; vx: number; vy: number; target: Point; wander: number;
+  hunt?: { prey: number; elapsed: number; heading: number; straightUntil: number };
   hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
 type Invader = Point & {
@@ -18,6 +19,7 @@ type Thief = Invader & {
   kind: 'thief'; loot: Drop[]; haul: number; gate: Point; searchUntil?: number; exitAt?: number;
 };
 export type Aquarium = {
+  laser: number; peaceful: boolean;
   aquarium: AquariumId; wave: number;
   seed: number; serial: number; time: number; credits: number; raised: number;
   meals: number; collected: number; foodTier: FoodTier; pelletLimit: number; parts: number;
@@ -47,11 +49,11 @@ function addFish(s: Aquarium, kind: Species = 'guppy') {
   const y = 155 + random(s) * 230;
   const turn = s.serial % 2 ? -1 : 1;
   s.fish.push({ id: ++s.serial, species: kind, x, y, vx: turn * 40, vy: 0, target: { x, y },
-    wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: species[kind].hungry, growth: 0, next: interval(s, kind) });
+    wander: 0, yaw: turn > 0 ? 0 : -Math.PI, phase: s.serial, hunger: kind === 'barracuda' ? 0 : species[kind].hungry, growth: 0, next: interval(s, kind) });
 }
 export function createAquarium(seed: number, peaceful = false, aquarium: AquariumId = 'reef'): Aquarium {
   const level = aquariums[aquarium];
-  const s: Aquarium = { aquarium, wave: 0, seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
+  const s: Aquarium = { laser: 0, peaceful, aquarium, wave: 0, seed, serial: 0, credits: level.credits, raised: 0, meals: 0, collected: 0,
     nextWarning: peaceful ? Infinity : invasion.calm, bursts: [], farewells: [], ending: false,
     time: 0, parts: 0, foodTier: 0, pelletLimit: pellet.max, status: 'running', fish: [], food: [], stars: [], effects: [] };
   for (let i = 0; i < level.fish; i++) {
@@ -69,6 +71,12 @@ function nextCapacity(s: Aquarium) {
 }
 
 export function offer(s: Aquarium, item: typeof shop[number]) {
+  if (item.id === 'laser') {
+    const next = lasers[s.laser + 1];
+    const reason = s.peaceful ? 'No invasions' : s.enemy ? 'Defending reef'
+      : !next ? 'Max level' : next.price > s.credits ? 'Need credits' : '';
+    return { name: (next ?? lasers[s.laser]).name, price: next?.price ?? 0, reason };
+  }
   const part = aquariums[s.aquarium].parts[s.parts];
   const upgrade = chow[nextFoodTier(s.foodTier)];
   const capacity = nextCapacity(s);
@@ -76,7 +84,7 @@ export function offer(s: Aquarium, item: typeof shop[number]) {
     : item.id === 'part' ? part?.name ?? 'Complete' : item.id === 'food' ? upgrade.name : item.name;
   const price = item.id === 'capacity' ? capacity?.price ?? 0
     : item.id === 'part' ? part?.price ?? 0 : item.id === 'food' ? (s.foodTier === 2 ? 0 : upgrade.price) : item.price;
-  const reason = s.enemy ? 'Defending reef' : (item.id === 'fish' || item.id === 'idol') && s.fish.length >= guppy.max ? 'Tank full'
+  const reason = s.enemy ? 'Defending reef' : (item.id === 'fish' || item.id === 'idol' || item.id === 'barracuda') && s.fish.length >= guppy.max ? 'Tank full'
     : item.id === 'idol' && s.raised < species.idol.unlock ? 'Raise 1 adult'
     : item.id === 'capacity' && !capacity ? 'Max level'
     : item.id === 'food' && s.foodTier === 2 ? 'Max level'
@@ -89,13 +97,17 @@ export function buy(s: Aquarium, id: Item) {
   const { reason, price, name } = offer(s, item);
   if (reason || s.ending || s.status !== 'running') return reason;
   s.credits -= price;
-  if (id === 'fish' || id === 'idol') addFish(s, id === 'idol' ? 'idol' : 'guppy');
+  if (id === 'fish' || id === 'idol' || id === 'barracuda') {
+    addFish(s, id === 'fish' ? 'guppy' : id);
+    retarget(s);
+  }
+  if (id === 'laser') s.laser++;
   if (id === 'food') s.foodTier = nextFoodTier(s.foodTier);
   if (id === 'capacity') s.pelletLimit = nextCapacity(s)!.limit;
   if (id === 'part') s.parts++;
   outcome(s);
   if (id === 'capacity') return `Up to ${s.pelletLimit} pellets at once`;
-  return name + (id === 'fish' || id === 'idol' ? ' joined!' : ' installed!');
+  return name + (id === 'fish' || id === 'idol' || id === 'barracuda' ? ' joined!' : ' installed!');
 }
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 function nearest<T extends Point>(items: T[], p: Point, range: number) {
@@ -137,11 +149,16 @@ function outcome(s: Aquarium) {
   const cash = s.stars.reduce((n, drop) => n + drop.value, s.credits);
   const final = level.parts[s.parts];
   if (s.parts === level.parts.length - 1 && s.raised >= final.adults && cash >= final.price) return;
-  const balance = cash - (s.fish.length ? 0 : guppy.cost);
+  const hasProducer = s.fish.some(f => f.species !== 'barracuda');
+  // A remaining meal or scheduled crystal can still finance a restart.
+  // Recheck on every tick, including missed drops and starvation.
+  if (s.fish.some(f => f.species === 'barracuda' &&
+    (s.fish.length > 1 || f.next < barracuda.hungry || cash >= guppy.cost))) return;
+  const balance = cash - (hasProducer ? 0 : guppy.cost);
   const meals = s.food.reduce((n, drop) => n + drop.value, 0)
     + Math.floor(balance / pellet.price) * chow[s.foodTier].nutrition;
-  const reachable = s.fish.length
-    ? s.fish.some(f => f.growth + meals >= species[f.species].growth[1])
+  const reachable = hasProducer
+    ? s.fish.some(f => f.species !== 'barracuda' && f.growth + meals >= species[f.species].growth[1])
     : meals >= guppy.growth[1];
   if (balance < 0 || !reachable) {
     // A final bite can leave living babies without an affordable route to adulthood.
@@ -161,7 +178,9 @@ function swim(s: Aquarium, f: Fish) {
     f.target = { x: 80 + random(s) * 640, y: 90 + random(s) * 380 };
     f.wander = 2 + random(s) * 4;
   }
-  const food = !s.enemy && ready(f) ? nearest(s.food, f, Infinity) : undefined;
+  const predator = f.species === 'barracuda';
+  if (predator && !s.enemy && f.hunger + 1e-9 >= barracuda.hungry && s.fish.length > 1) return;
+  const food = !predator && !s.enemy && ready(f) ? nearest(s.food, f, Infinity) : undefined;
   const goal = food ?? f.target;
   const scale = (food ? profile.chase : profile.speed) / Math.max(20, distance(f, goal));
   let dx = (goal.x - f.x) * scale;
@@ -187,6 +206,13 @@ function swim(s: Aquarium, f: Fish) {
   }
   f.x = clamp(f.x + f.vx * step, tank.margin, tank.width - tank.margin);
   f.y = clamp(f.y + f.vy * step, tank.margin, tank.floor);
+  if (predator) {
+    if (!s.enemy && f.hunger + 1e-9 < barracuda.hungry && f.hunger + 1e-9 >= f.next && s.stars.length < star.max) {
+      s.stars.push({ id: ++s.serial, x: f.x, y: f.y, life: star.lifetime, value: barracuda.income });
+      f.next += barracuda.interval;
+    }
+    return;
+  }
   if (s.enemy?.kind === 'snapper') return;
   if (food && distance(f, food) <= 22 + stage(f) * 5) {
     s.meals++;
@@ -205,6 +231,83 @@ function swim(s: Aquarium, f: Fish) {
     f.next = interval(s, f.species);
   }
 }
+// Fish IDs increase with purchase order, independent of growth and swim position.
+function selectPrey(s: Aquarium, hunter: Fish) {
+  let prey: Fish | undefined;
+  for (const f of s.fish) {
+    if (f === hunter) continue;
+    if (!prey || species[f.species].cost < species[prey.species].cost ||
+      (f.species === prey.species && f.id > prey.id)) prey = f;
+  }
+  if (!prey) hunter.hunt = undefined;
+  else if (hunter.hunt?.prey !== prey.id) {
+    // A purchase can redirect even a committed strike. Keep the original warning.
+    const elapsed = hunter.hunt?.elapsed ?? 0;
+    const heading = Math.atan2(prey.y - hunter.y, prey.x - hunter.x);
+    hunter.hunt = { prey: prey.id, elapsed, heading, straightUntil: 0 };
+  }
+  return prey;
+}
+
+function retarget(s: Aquarium) {
+  for (const f of s.fish) if (f.hunt) selectPrey(s, f);
+}
+
+function hunt(s: Aquarium, f: Fish) {
+  const prey = selectPrey(s, f);
+  const attack = f.hunt;
+  if (prey && attack) {
+    const sinceLaunch = attack.elapsed - barracuda.windup;
+    const lunging = sinceLaunch >= -1e-9;
+    const gap = distance(f, prey);
+    const remaining = Math.max(0, gap - barracuda.bite);
+    let travel = 0;
+    if (!lunging) {
+      // Line up and make room, then hold still for the two propulsive beats.
+      attack.heading = Math.atan2(prey.y - f.y, prey.x - f.x);
+      if (sinceLaunch < -barracuda.tailBeats)
+        travel = -Math.min(barracuda.speed * step, Math.max(0, 115 - gap));
+    } else {
+      if (!attack.straightUntil) {
+        // Lead a swimming fish briefly. Commit to this line for the initial burst.
+        const lead = Math.min(barracuda.burst, remaining / barracuda.burstSpeed);
+        attack.heading = Math.atan2(prey.y + prey.vy * lead - f.y, prey.x + prey.vx * lead - f.x);
+        attack.straightUntil = attack.elapsed + lead;
+      }
+      if (attack.elapsed < attack.straightUntil) {
+        const power = clamp(sinceLaunch / 0.09, 0, 1);
+        travel = Math.min(remaining, step * (barracuda.chase + power * (barracuda.burstSpeed - barracuda.chase)));
+      } else {
+        // Close the remaining distance if the prey changed course.
+        attack.heading = Math.atan2(prey.y - f.y, prey.x - f.x);
+        travel = Math.min(remaining, barracuda.chase * step);
+      }
+    }
+    attack.elapsed += step;
+    f.phase += step * (lunging ? 19 : 8);
+    f.x = clamp(f.x + Math.cos(attack.heading) * travel, tank.margin, tank.width - tank.margin);
+    f.y = clamp(f.y + Math.sin(attack.heading) * travel, tank.margin, tank.floor);
+    if (lunging && distance(f, prey) <= barracuda.bite + 1e-9) {
+      s.fish.splice(s.fish.indexOf(prey), 1);
+      f.hunger = 0;
+      f.next = barracuda.interval;
+      f.hunt = undefined;
+      f.vx = Math.cos(attack.heading) * barracuda.speed;
+      f.vy = Math.sin(attack.heading) * barracuda.speed;
+      f.yaw = f.vx < 0 ? -Math.PI : 0;
+      f.wander = 0;
+      s.credits += barracuda.meal;
+      s.meals++;
+      effect(s, prey, '+' + barracuda.meal);
+      return;
+    }
+  }
+  if (!prey && f.hunger + 1e-9 >= barracuda.starvation) {
+    s.fish.splice(s.fish.indexOf(f), 1);
+    s.farewells.push({ fish: f, until: s.time + farewell });
+  }
+}
+
 function fall(items: Drop[], speed: number) {
   for (const d of items) {
     d.y = Math.min(tank.floor, d.y + speed * step);
@@ -255,14 +358,18 @@ export function defend(s: Aquarium, aim?: Point, radius = 0) {
   const e = s.enemy;
   if (!e) return;
   if (!aim || s.status !== 'running') { e.held = undefined; return; }
+  const sustained = !!e.held;
   e.held = { x: aim.x, y: aim.y, radius };
   if (s.time + 1e-9 < e.fireAt) return;
-  e.fireAt = s.time + invasion.cooldown;
+  const laser = lasers[s.laser];
+  // Carry fractional ticks for sustained fire without banking idle time.
+  e.fireAt = (sustained && s.time - e.fireAt < step ? e.fireAt : s.time) + 1 / laser.rate;
   const hit = distance(e, aim) <= Math.max(e.kind === 'thief' ? thief.radius : invasion.radius, radius);
   s.shot = { x: aim.x, y: aim.y, at: s.time, hit };
   if (!hit) return;
   e.hitAt = s.time;
-  if (--e.hp === 0) {
+  e.hp = Math.max(0, e.hp - laser.damage);
+  if (e.hp === 0) {
     if (e.kind === 'thief') {
       for (const [index, drop] of e.loot.entries()) {
         s.stars.push({ ...drop, x: clamp(e.x + (index - (e.loot.length - 1) / 2) * 38, tank.margin, tank.width - tank.margin),
@@ -393,7 +500,12 @@ export function tick(s: Aquarium) {
   fall(s.stars, star.speed);
   // Stable birth order resolves simultaneous claims. Eating wins a tie with starvation.
   for (const f of s.fish) swim(s, f);
-  s.fish = s.fish.filter(f => f.hunger < species[f.species].starvation);
+  s.fish = s.fish.filter(f => f.species === 'barracuda' || f.hunger < species[f.species].starvation);
+  // A previous hunter may have consumed a later one in this same tick.
+  for (const f of [...s.fish]) {
+    if (f.species === 'barracuda' && f.hunger + 1e-9 >= barracuda.hungry && s.fish.includes(f)) hunt(s, f);
+  }
+  retarget(s);
   s.food = s.food.filter(d => d.life > 0);
   s.stars = s.stars.filter(d => d.life > 0);
   outcome(s);
