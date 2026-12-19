@@ -25,7 +25,11 @@ export function defense(s: Aquarium, mark: Mark, i: number) {
       const bit = mark(i++, p, b.kind, b.kind === 'eaten' ? '○' : '✦');
       bit.style.setProperty('--fade', String(1 - age));
     }
-    mark(i++, { x: clamp(b.x, 145, 655), y: b.y }, 'effect', b.kind === 'eaten' ? 'Fish eaten' : b.kind === 'recovered' ? 'Loot recovered!' : 'Tank safe!');
+    // Leave the bite and health bar visible, even for vertical lunges.
+    // Anchor to the burst so the label stays put if the Snapper disappears.
+    const y = b.kind === 'eaten' ? b.y + (b.y < 230 ? 155 : -185) : b.y;
+    const text = b.kind === 'eaten' ? 'Fish eaten' : b.kind === 'recovered' ? 'Loot recovered!' : 'Tank safe!';
+    mark(i++, { x: clamp(b.x, 145, 655), y }, 'effect', text);
   }
   return i;
 }

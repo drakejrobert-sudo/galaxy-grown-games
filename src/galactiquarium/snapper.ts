@@ -1,58 +1,98 @@
-import { ConeGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry } from 'three';
+import {
+  Color, ConeGeometry, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, Shape, SphereGeometry, type BufferGeometry,
+} from 'three';
 import type { SpaceViewport } from '../game/three/viewport';
 import { invasion, tank } from './definitions';
 import { clamp, type Aquarium } from './rules';
 
-// A single reusable model. Mirror in screen space so the eyes and teeth stay visible.
+// A narrow tail stock, high shoulders, dark back and pale throat. Bake the
+// profile and coloration once so swimming only needs joint transforms.
+function bodyGeometry() {
+  const body = new SphereGeometry(1, 32, 20);
+  const p = body.attributes.position, colors = [];
+  const back = new Color(0x491298), flank = new Color(0xb437f4), throat = new Color(0xff9fe8);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i);
+    const girth = 0.36 + 0.64 * Math.sin(Math.min(1, (x + 1) / 1.35) * Math.PI / 2) ** 2;
+    p.setXYZ(i, 56 * x - 8, 5 + 45 * y * girth, 34 * p.getZ(i) * girth);
+    const color = flank.clone().lerp(back, clamp(y * 1.25, 0, 1))
+      .lerp(throat, clamp((-y - 0.36) * 1.9, 0, 1));
+    colors.push(color.r, color.g, color.b);
+  }
+  body.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  body.computeVertexNormals();
+  return body;
+}
+
 export function snapper(view: SpaceViewport) {
-  const root = new Group(), upper = new Group(), lower = new Group(), tail = new Group();
-  const ball = view.own(new SphereGeometry(1, 24, 16));
-  const spike = view.own(new ConeGeometry(1, 1, 6));
-  const skin = view.own(new MeshStandardMaterial({ color: 0x9839e6, roughness: 0.5 }));
+  const root = new Group();
+  function joint(x: number, y: number, z: number) {
+    const pivot = new Group();
+    pivot.position.set(x, y, z);
+    root.add(pivot);
+    return pivot;
+  }
+  const ball = view.own(new SphereGeometry(1, 16, 10));
+  const fang = view.own(new ConeGeometry(1, 1, 6));
+  const skin = view.own(new MeshStandardMaterial({ vertexColors: true, roughness: 0.52 }));
   const flat = (color: number) => view.own(new MeshBasicMaterial({ color }));
-  const ink = flat(0x240f45), fire = flat(0xff477e), lime = flat(0xddff56), ivory = flat(0xfff8cf);
-  function shape(parent: Group, geometry: typeof ball | typeof spike, mat: typeof skin | typeof ink,
-    x: number, y: number, z: number, w: number, h: number, depth: number, angle = 0) {
-    const m = new Mesh(geometry, mat);
-    m.position.set(x, y, z);
-    m.scale.set(w, h, depth);
-    m.rotation.z = angle;
-    parent.add(m);
-    return m;
+  const ink = flat(0x220c42), fire = flat(0xff508c), lime = flat(0xddff56), ivory = flat(0xfff8cf);
+  const violet = flat(0x6f26ba), lip = flat(0xd076ff);
+  function shape(parent: Group, geometry: BufferGeometry, mat: MeshBasicMaterial | MeshStandardMaterial,
+    x: number, y: number, z: number, w = 1, h = 1, depth = 1, angle = 0) {
+    const mesh = new Mesh(geometry, mat);
+    mesh.position.set(x, y, z);
+    mesh.scale.set(w, h, depth);
+    mesh.rotation.z = angle;
+    parent.add(mesh);
+    return mesh;
   }
-  root.add(tail, upper, lower);
-  upper.position.set(16, -12, 0);
-  lower.position.copy(upper.position);
-  tail.position.x = -42;
-  for (const side of [-1, 1]) {
-    shape(tail, spike, skin, -13, side * 13, 0, 15, 42, 10, side > 0 ? 0.8 : 2.34);
+  function fin(parent: Group, points: number[][]) {
+    const outline = new Shape();
+    outline.moveTo(0, 0);
+    for (const [x, y] of points) outline.lineTo(x, y);
+    outline.closePath();
+    const blade = view.own(new ExtrudeGeometry(outline, {
+      depth: 2, bevelSize: 1, bevelThickness: 1, bevelSegments: 2,
+    }));
+    shape(parent, blade, violet, 0, 0, 0);
   }
-  for (let i = 0; i < 4; i++) {
-    shape(root, spike, skin, -39 + i * 14, 24 + i * 4, 0, 13, 29, 11, 0.52);
-    shape(root, ball, fire, -33 + i * 7, 6 + i * 2, 39, 2, 5, 1, -0.3);
+  shape(root, view.own(bodyGeometry()), skin, 0, 0, 0);
+  const tail = joint(-53, 5, 0), crest = joint(11, 38, 0), flipper = joint(-8, -6, 36);
+  fin(tail, [[-35, 33], [-30, 13], [-20, 0], [-29, -11], [-36, -30], [5, -5], [5, 5]]);
+  for (const side of [-1, 1])
+    shape(tail, ball, fire, -20, side * 13, 4, 15, 2.6, 1, -side * 0.66);
+  fin(crest, [[-22, 24], [-19, 12], [-41, 21], [-37, 9], [-57, 9], [-43, -25], [0, -16]]);
+  shape(crest, ball, fire, -12, 9, 4, 13, 2, 1, -0.83);
+  fin(flipper, [[-34, -7], [-24, -11], [-30, -19], [-10, -16], [2, -6]]);
+  shape(flipper, ball, lip, -13, -7, 4, 13, 2, 1, 0.32);
+  for (let i = 0; i < 3; i++) {
+    shape(root, ball, ink, -20 + 8 * i, 12, 34, 3, 10, 1, -0.34);
+    shape(root, ball, fire, -19 + 8 * i, 13, 35, 2, 8, 1, -0.34);
   }
-  shape(root, ball, skin, 0, 0, 0, 53, 41, 38);
-  const cavity = shape(root, ball, ink, 37, -13, 39, 29, 11, 4);
-  const gums = flat(0x8a2a78);
-  const lip = flat(0xc16df4);
-  shape(upper, ball, skin, 22, 7, 39, 28, 10, 9, -0.07);
-  shape(upper, ball, lip, 25, 9, 46, 23, 5, 3, -0.08);
-  shape(upper, ball, gums, 24, 2, 45, 24, 3.5, 3, -0.06);
-  shape(lower, ball, skin, 23, -10, 39, 28, 9, 8, 0.10);
-  shape(lower, ball, lip, 25, -11, 45, 24, 5, 4, 0.11);
-  shape(lower, ball, gums, 25, -6, 46, 23, 3, 3, 0.08);
-  shape(root, ball, ink, 13, 17, 38, 19, 13, 4, -0.42);
-  shape(root, ball, lime, 14, 17, 42, 15, 9, 3, -0.42);
-  shape(root, ball, ink, 19, 15, 45, 3, 8, 1);
-  shape(root, ball, ivory, 15, 18, 47, 3, 3, 1);
-  // Teeth sit inside the lip line and move with the hinge, not the head.
-  for (const [x, h] of [[12, 5], [22, 6], [33, 8], [43, 6]])
-    shape(upper, spike, ivory, x, 1.5 - h / 2, 48, 3.4, h, 2.7, Math.PI + 0.08);
-  for (const [x, h] of [[17, 4], [28, 5], [39, 6]])
-    shape(lower, spike, ivory, x, -6 + h / 2, 48, 2.8, h, 2.3, -0.08);
-  shape(root, ball, skin, 8, -12, 49, 12, 11, 4);
-  shape(upper, ball, ink, 39, 9, 49, 2.7, 1.7, 1.4);
+  // Both jaw tips straddle the simulation's forward contact point.
+  const hinge = invasion.jawOffset - 40;
+  const upper = joint(hinge, 0, 40), lower = joint(hinge, 0, 40);
+  upper.name = 'upper jaw';
+  lower.name = 'lower jaw';
+  const cavity = shape(root, ball, ink, hinge + 18, 0, 36, 23, 9, 1);
+  for (const [jaw, side] of [[upper, 1], [lower, -1]] as const) {
+    shape(jaw, ball, violet, 19, side * 10, 0, 30, 12, 4);
+    shape(jaw, ball, lip, 24, side * 8, 4, 25, 6, 2);
+    shape(jaw, ball, ink, 23, side * 3, 6, 24, 3, 1);
+  }
+  for (const [x, h] of [[9, 7], [20, 9], [31, 8], [42, 13]])
+    shape(upper, fang, ivory, x, 4 - h / 2, 8, 4, h, 2, Math.PI + 0.1);
+  for (const x of [14, 25, 36])
+    shape(lower, fang, ivory, x, 0, 8, 3.5, 8, 2, -0.1);
+  shape(root, ball, violet, 6, 0, 50, 11, 14, 2);
+  shape(root, ball, ink, 13, 28, 51, 19, 12, 2, -0.39);
+  shape(root, ball, lime, 14, 28, 53, 15, 8, 2, -0.39);
+  shape(root, ball, ink, 19, 26, 55, 3, 8, 1);
+  shape(root, ball, ivory, 15, 29, 56, 3, 3, 1);
   view.scene.add(root);
+
   return (s: Aquarium) => {
     const e = s.enemy;
     root.visible = e?.kind === 'snapper';
@@ -61,17 +101,25 @@ export function snapper(view: SpaceViewport) {
     const hit = clamp(1 - (s.time - e.hitAt) * 8, 0, 1);
     const elapsed = s.time - e.phaseAt;
     const wind = clamp(elapsed / invasion.windup, 0, 1);
-    const close = e.phase === 'recoil' ? Math.exp(-elapsed * 17) : 0;
-    const open = e.phase === 'windup' ? wind * wind * (3 - 2 * wind)
-      : e.phase === 'lunge' ? 1 - 0.35 * clamp(elapsed / invasion.lunge, 0, 1) : 0;
-    const kick = 10 * hit + 11 * close;
+    const coil = e.phase === 'windup' ? wind * wind * (3 - 2 * wind) : 0;
+    const thrust = elapsed / invasion.lunge;
+    const brake = e.phase === 'recoil' ? Math.exp(-elapsed * 4) : 0;
+    const open = e.phase === 'lunge' ? 1 - 0.28 * thrust : coil;
+    // Snap shut on contact, then pull back. A missed lunge also recoils.
+    const kick = e.phase === 'recoil' ? 14 * Math.sin(Math.min(1, elapsed * 2) * Math.PI) ** 2 : 0;
     root.scale.x = facing;
     root.rotation.z = Math.atan2(-facing * Math.sin(e.heading), Math.abs(Math.cos(e.heading)));
     root.position.set(e.x - Math.cos(e.heading) * kick, tank.height - e.y + Math.sin(e.heading) * kick, 100);
     skin.emissive.setRGB(hit, hit * 0.65, hit);
-    tail.rotation.z = Math.sin(s.time * (e.phase === 'lunge' ? 19 : 12)) * 0.32;
-    cavity.scale.y = 8 + 13 * open;
-    upper.rotation.z = 0.07 + 0.34 * open - 0.08 * close;
-    lower.rotation.z = -0.03 - 0.56 * open + 0.07 * close;
+    const beat = Math.sin(s.time * 11);
+    tail.rotation.z = e.phase === 'lunge' ? 0.58 * Math.cos(thrust * Math.PI * 2.5)
+      : 0.58 * coil + 0.24 * beat * (1 - coil);
+    tail.rotation.y = 0.42 * Math.cos(s.time * 11) * (1 - open);
+    flipper.rotation.z = 0.22 * beat * (1 - open) - 0.38 * open + 0.78 * brake;
+    crest.rotation.z = 0.24 * open - 0.14 * brake;
+    cavity.scale.y = 9 + 15 * open;
+    cavity.position.y = -3 * open;
+    upper.rotation.z = 0.06 * (1 - brake) + 0.31 * open;
+    lower.rotation.z = -0.09 * (1 - brake) - 0.56 * open;
   };
 }
