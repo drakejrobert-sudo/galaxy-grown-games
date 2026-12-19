@@ -11,7 +11,7 @@ Tap open water near fish to drop food, then collect falling stars before they di
 | Provisional tuning | Purpose |
 | --- | --- |
 | 200 credits, two babies, 100 per extra fish, 12 slots | Grow early or keep a feeding reserve |
-| 5 per pellet, five active, 12 seconds of life | Aim near hungry fish and avoid waste |
+| 5 per pellet, three active at first, 12 seconds of life | Aim near hungry fish and avoid waste |
 | Juvenile at two nutrition, adult at five | Show early change before the first payoff |
 | Galactic food costs 250; Nova food costs 500 after Galactic | Increase growth and stretch the feeding window |
 | Adult drops 20 every 9–11 seconds, 15 seconds to collect | Balance attention between fish and the floor |
@@ -21,7 +21,7 @@ Count each adult once even if it later dies. A mature fish earns roughly two cre
 
 ### Food upgrades
 
-A new run starts with coral **Space Flakes** (1 nutrition, 12 seconds in the water). Pay 250 credits for solid teal **Galactic Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for two-tone green capsule **Nova Pellets** (3 nutrition, 18 seconds). Every pellet still costs 5 credits and the five-pellet cap is unchanged. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. Space Flakes flutter as they fall and fade at expiration; this does not alter the feeding rules. The shop previews the next shape and the footer identifies the current food.
+A new run starts with coral **Space Flakes** (1 nutrition, 12 seconds in the water). Pay 250 credits for solid teal **Galactic Pellets** (2 nutrition, 12 seconds). Then pay 500 credits for two-tone green capsule **Nova Pellets** (3 nutrition, 18 seconds). Each pellet costs 5 credits. Both tanks start with three active slots. Upgrade to five for 150 credits, then eight for another 300. Capacity resets each run and is independent of food quality. More nutrition grows immature fish faster and delays their next hungry window. Upgrades affect new drops only; existing pellets keep their shape, nutrition and timer. Space Flakes flutter as they fall and fade at expiration; this does not alter the feeding rules. The shop previews the next shape and the footer identifies the current food.
 
 ## Defend the Reef · Phase 2A
 

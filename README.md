@@ -13,7 +13,7 @@ Open **Games** in the main navigation to find **Ship Encounters** (Flight Deck),
 
 ### Galactiquarium
 
-Open **Games → Aquarium Games → Galactiquarium** or `#/games/galactiquarium` for a solo visit to Starlight Reef. Tap near hungry Star Guppies to feed them for five credits. Collect gold stars, raise four adults over the course of the run and assemble the Nova Incubator. Keep enough credits for food. Upgrade coral Space Flakes to solid teal Galactic Pellets and then two-tone green Nova capsules for faster growth and longer fullness.
+Open **Games → Aquarium Games → Galactiquarium** or `#/games/galactiquarium` for a solo visit to Starlight Reef. Tap near hungry Star Guppies to feed them for five credits. Collect gold stars, raise four adults over the course of the run and assemble the Nova Incubator. Keep enough credits for food. Each aquarium starts with three active pellet slots. Upgrade to five slots for 150 credits, then eight for another 300 (playtest prices). Extra slots reset each run and do not change food quality. Upgrade coral Space Flakes to solid teal Galactic Pellets and then two-tone green Nova capsules for faster growth and longer fullness.
 
 Use touch or mouse, or focus the aquarium and move with arrows/WASD, then press Space or Enter. Use Mute for music and effects, Tab for the shop and P or Escape for pause, instructions and restart. Watch the incubator take shape on the reef floor. Switching away pauses play. Active tanks last for this page only and require WebGL 2. No campaign setup or sign-in is needed.
 

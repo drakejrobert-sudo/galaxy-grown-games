@@ -9,7 +9,12 @@ export const idol = {
 };
 export const species = { guppy, idol };
 export type Species = keyof typeof species;
-export const pellet = { price: 5, max: 5, speed: 44 };
+export const pellet = { price: 5, max: 3, speed: 44 };
+// Run-only capacity and prices are playtest values.
+export const capacityUpgrades = [
+  { limit: 5, price: 150 },
+  { limit: 8, price: 300 },
+] as const;
 export type FoodTier = 0 | 1 | 2;
 export const chow = [
   { name: 'Space Flakes', symbol: '≋', price: 0, nutrition: 1, lifetime: 12 },
@@ -47,6 +52,7 @@ export const shop = [
   { id: 'idol', name: idol.name, price: idol.cost },
   { id: 'food', name: chow[1].name, price: chow[1].price },
   { id: 'part', name: 'Nova Incubator', price: level.parts[0].price },
+  { id: 'capacity', name: 'Pellets', price: capacityUpgrades[0].price },
 ] as const;
 export type Item = typeof shop[number]['id'];
 

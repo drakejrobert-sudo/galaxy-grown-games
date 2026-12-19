@@ -34,6 +34,7 @@ fs.mkdirSync(out, { recursive: true });
         const frame = window.requestAnimationFrame.bind(window);
         let now = 0, last = -1;
         window.speed = 0;
+        window.simTime = () => now;
         window.requestAnimationFrame = fn => frame(time => {
           if (time !== last) { now += window.advanceNext ?? window.speed; window.advanceNext = undefined; }
           last = time;
@@ -77,13 +78,14 @@ fs.mkdirSync(out, { recursive: true });
       const growUntilWarning = async () => {
         const warning = freezeWhen('#alert:not([hidden])', 150);
         const start = Date.now();
-        let feedAfter = start;
+        // Feed against the accelerated clock so faster browsers do not starve the school.
+        let feedAfter = 0;
         while (!(await page.isVisible('#alert'))) {
           assert.ok(Date.now() - start < 60000, 'warning after adulthood');
           if (await page.isVisible('.coin:visible')) await point(...await center('.coin', 0));
-          else if (Date.now() >= feedAfter && !(await page.isVisible('.pellet:visible'))) {
+          else if (await page.evaluate(() => window.simTime()) >= feedAfter && !(await page.isVisible('.pellet:visible'))) {
             await point(r.x + r.width / 2, r.y + r.height * 0.74);
-            feedAfter = Date.now() + 700;
+            feedAfter = await page.evaluate(() => window.simTime() + 2000);
           } else await page.waitForTimeout(40);
         }
         await warning;
@@ -121,6 +123,7 @@ fs.mkdirSync(out, { recursive: true });
       await click('#mute');
       await page.waitForFunction(() => window.scores[1].context.state === 'running');
       assert.ok(await page.isDisabled('#fish'));
+      assert.ok(await page.isDisabled('#capacity'));
       const cash = await page.textContent('#cash');
       // The active HUD can move the tank on compact screens after a warning.
       const field = await page.locator('#tank').boundingBox();

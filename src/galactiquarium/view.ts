@@ -175,7 +175,7 @@ function update() {
     label('alert', invaderName[nextInvader(state)] + ' in ' + Math.ceil(state.arrival - state.time) + 's'
       + (nextInvader(state) === 'thief' ? ' · Bank loose credits' : ''));
   draw();
-  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.foodTier, combat, state.ending].join();
+  const snapshot = [state.credits, state.fish.length, state.parts, state.raised, state.foodTier, state.pelletLimit, combat, state.ending].join();
   if (get('shop').dataset.snapshot !== snapshot) {
     get('shop').dataset.snapshot = snapshot;
     updateShop();
@@ -211,8 +211,8 @@ function updateShop() {
     const text = reason === 'Max level' || reason === 'Tank full' || reason === 'Raise 1 adult' ? reason : '◆ ' + price;
     const nextTier = nextFoodTier(state.foodTier);
     const current = chow[state.foodTier], next = chow[nextTier];
-    const foodHint = state.foodTier === 2 ? '3× nutrition · lasts longer' : next.nutrition + '× nutrition · ' + (state.foodTier === 0 ? 'Space Flakes' : 'Galactic Pellets') + ' active';
-    const hint = item.id === 'food' ? foodHint : item.id === 'fish' ? 'Steady earner'
+    const hint = item.id === 'food' ? next.nutrition + '× nutrition'
+      : item.id === 'capacity' ? 'Active pellet limit' : item.id === 'fish' ? 'Steady earner'
       : item.id === 'idol' ? 'Bigger drops · hungrier' : 'Build next part';
     const swatch = item.id === 'food' ? '<i aria-hidden="true" class="food-icon pellet-' + nextTier + '"></i>' : '';
     const html = `<span>${swatch}${name}</span><em>${hint}</em><b>${text}</b>`;
@@ -242,7 +242,7 @@ function guide(origin: GuideOrigin) {
   modal.innerHTML = `<h2 id="aquarium-dialog-title">How to play</h2>
     <div class="guide-body" tabindex="0" role="region" aria-label="Aquarium rules">
       <h3>Feed &amp; collect</h3>
-      <p>Tap near fish to drop food for 5 credits. Feed pale green fish with drooping fins first. Collect gold stars from adult Star Guppies. Nebula Idols drop bigger prisms but get hungry sooner.</p>
+      <p>Tap near fish to drop food for 5 credits. You can have up to three pellets in the water at first. Buy more slots for this run without changing food quality. Feed pale green fish with drooping fins first. Collect gold stars from adult Star Guppies. Nebula Idols drop bigger prisms but get hungry sooner.</p>
       <h3>Upgrade &amp; hatch</h3>
       <p>Upgrade Space Flakes to Galactic Pellets (double nutrition), then Nova Pellets (triple nutrition and 6 extra seconds in the water). Raise four adults and buy all three Nova Incubator parts.</p>
       <h3>Defend the reef</h3>

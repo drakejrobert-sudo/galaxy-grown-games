@@ -146,8 +146,8 @@ test('pellets sink, attract a distant fish, expire and never exceed capacity', (
   assert.equal(f.growth, 1);
   s.fish.length = 0;
   for (let i = 0; i < 10; i++) interact(s, { x: 350, y: 100 }, 22);
-  assert.equal(s.food.length, 5);
-  assert.equal(s.credits, 170);
+  assert.equal(s.food.length, 3);
+  assert.equal(s.credits, 180);
   for (let i = 0; i < 721; i++) tick(s);
   assert.equal(s.food.length, 0);
 });
@@ -650,3 +650,48 @@ test('thief departs with its haul only and peaceful play never warns', () => {
   assert.equal(quiet.arrival, undefined);
   assert.equal(quiet.enemy, undefined);
 });
+
+for (const aquarium of ['reef', 'grotto'] as const) {
+  test(aquarium + ': active pellet slots are optional, sequential and independent of food quality', () => {
+    const s = createAquarium(42, true, aquarium);
+    const capacity = shop.find(item => item.id === 'capacity')!;
+    const drop = () => interact(s, { x: 400, y: 120 }, 0);
+    const fill = (limit: number) => {
+      assert.equal(s.pelletLimit, limit);
+      const credits = s.credits, missing = limit - s.food.length;
+      for (let i = 0; i < missing; i++) drop();
+      assert.equal(drop(), 'Wait for a pellet to clear');
+      assert.equal(s.food.length, limit);
+      assert.equal(s.credits, credits - 5 * missing);
+    };
+    fill(3);
+    const initial = structuredClone(s.food);
+    const balance = s.credits;
+    assert.equal(offer(s, capacity).price, 150);
+    buy(s, 'capacity');
+    assert.equal(s.credits, balance - 150);
+    assert.deepEqual(s.food, initial);
+    assert.equal(s.foodTier, 0);
+    assert.equal(buy(s, 'capacity'), 'Need credits');
+    s.credits = 1000;
+    buy(s, 'food');
+    fill(5);
+    assert.deepEqual(s.food.slice(0, initial.length), initial);
+    assert.equal(s.food[initial.length].value, chow[1].nutrition);
+    assert.equal(s.food[initial.length].life, chow[1].lifetime);
+    buy(s, 'capacity');
+    assert.equal(s.credits, 440);
+    assert.equal(buy(s, 'capacity'), 'Max level');
+    assert.equal(s.credits, 440);
+    fill(8);
+    s.food[0].life = 0;
+    tick(s);
+    assert.equal(s.food.length, 7);
+    fill(8);
+    Object.assign(s.fish[0], { x: 400, y: 120, hunger: guppy.hungry });
+    tick(s);
+    assert.equal(s.food.length, 7);
+    fill(8);
+    assert.equal(createAquarium(42, true, aquarium).pelletLimit, 3);
+  });
+}
