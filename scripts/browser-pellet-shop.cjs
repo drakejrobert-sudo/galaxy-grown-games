@@ -49,7 +49,7 @@ async function checkLayout(page, scale, fourItems) {
           await checkLayout(page, 1, four);
         }
         const button = page.locator('#capacity');
-        assert.match(await button.textContent(), /5 → 8.*150/);
+        assert.match(await button.textContent(), /3 → 5.*150/);
         if (touch) await button.tap();
         else if (grotto) await button.click();
         else {
@@ -58,13 +58,13 @@ async function checkLayout(page, scale, fourItems) {
           assert.ok(await button.evaluate(el => el.matches(':focus-visible') && getComputedStyle(el).outlineStyle !== 'none'));
           await page.keyboard.press('Enter');
         }
-        assert.match(await button.textContent(), /8 → 12.*300/);
+        assert.match(await button.textContent(), /5 → 8.*300/);
         assert.equal(await page.textContent('#cash'), grotto ? '◆ 90' : '◆ 50');
         assert.ok(await button.isDisabled());
         await page.click('#pause');
         await page.click('#restart');
         await page.waitForSelector('#game:not([inert])');
-        assert.match(await button.textContent(), /5 → 8.*150/);
+        assert.match(await button.textContent(), /3 → 5.*150/);
         await page.close();
       }
     }

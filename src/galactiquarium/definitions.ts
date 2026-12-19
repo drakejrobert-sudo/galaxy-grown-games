@@ -9,11 +9,11 @@ export const idol = {
 };
 export const species = { guppy, idol };
 export type Species = keyof typeof species;
-export const pellet = { price: 5, max: 5, speed: 44 };
+export const pellet = { price: 5, max: 3, speed: 44 };
 // Run-only capacity and prices are playtest values.
 export const capacityUpgrades = [
-  { limit: 8, price: 150 },
-  { limit: 12, price: 300 },
+  { limit: 5, price: 150 },
+  { limit: 8, price: 300 },
 ] as const;
 export type FoodTier = 0 | 1 | 2;
 export const chow = [
