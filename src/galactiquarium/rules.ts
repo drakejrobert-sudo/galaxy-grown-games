@@ -5,7 +5,7 @@ type Drop = Point & { id: number; life: number; value: number };
 type Pellet = Drop & { tier: FoodTier };
 export type Fish = Point & {
   id: number; species: Species; vx: number; vy: number; target: Point; wander: number;
-  hunt?: { prey: number; elapsed: number; heading: number };
+  hunt?: { prey: number; elapsed: number; heading: number; straightUntil: number };
   hunger: number; growth: number; next: number; yaw: number; phase: number;
 };
 type Invader = Point & {
@@ -240,11 +240,11 @@ function selectPrey(s: Aquarium, hunter: Fish) {
       (f.species === prey.species && f.id > prey.id)) prey = f;
   }
   if (!prey) hunter.hunt = undefined;
-  else {
+  else if (hunter.hunt?.prey !== prey.id) {
+    // A purchase can redirect even a committed strike. Keep the original warning.
+    const elapsed = hunter.hunt?.elapsed ?? 0;
     const heading = Math.atan2(prey.y - hunter.y, prey.x - hunter.x);
-    if (!hunter.hunt) hunter.hunt = { prey: prey.id, elapsed: 0, heading };
-    hunter.hunt.prey = prey.id;
-    hunter.hunt.heading = heading;
+    hunter.hunt = { prey: prey.id, elapsed, heading, straightUntil: 0 };
   }
   return prey;
 }
@@ -257,13 +257,34 @@ function hunt(s: Aquarium, f: Fish) {
   const prey = selectPrey(s, f);
   const attack = f.hunt;
   if (prey && attack) {
-    const lunging = attack.elapsed + 1e-9 >= barracuda.windup;
+    const sinceLaunch = attack.elapsed - barracuda.windup;
+    const lunging = sinceLaunch >= -1e-9;
+    const gap = distance(f, prey);
+    const remaining = Math.max(0, gap - barracuda.bite);
+    let travel = 0;
+    if (!lunging) {
+      // Line up and make room, then hold still for the two propulsive beats.
+      attack.heading = Math.atan2(prey.y - f.y, prey.x - f.x);
+      if (sinceLaunch < -barracuda.tailBeats)
+        travel = -Math.min(barracuda.speed * step, Math.max(0, 115 - gap));
+    } else {
+      if (!attack.straightUntil) {
+        // Lead a swimming fish briefly. Commit to this line for the initial burst.
+        const lead = Math.min(barracuda.burst, remaining / barracuda.burstSpeed);
+        attack.heading = Math.atan2(prey.y + prey.vy * lead - f.y, prey.x + prey.vx * lead - f.x);
+        attack.straightUntil = attack.elapsed + lead;
+      }
+      if (attack.elapsed < attack.straightUntil) {
+        const power = clamp(sinceLaunch / 0.09, 0, 1);
+        travel = Math.min(remaining, step * (barracuda.chase + power * (barracuda.burstSpeed - barracuda.chase)));
+      } else {
+        // Close the remaining distance if the prey changed course.
+        attack.heading = Math.atan2(prey.y - f.y, prey.x - f.x);
+        travel = Math.min(remaining, barracuda.chase * step);
+      }
+    }
     attack.elapsed += step;
     f.phase += step * (lunging ? 19 : 8);
-    const gap = distance(f, prey);
-    // Back off during the tell, then close to jaw range without overshooting.
-    const travel = lunging ? Math.min(barracuda.chase * step, Math.max(0, gap - barracuda.bite))
-      : -Math.min(barracuda.speed * step, Math.max(0, 100 - gap));
     f.x = clamp(f.x + Math.cos(attack.heading) * travel, tank.margin, tank.width - tank.margin);
     f.y = clamp(f.y + Math.sin(attack.heading) * travel, tank.margin, tank.floor);
     if (lunging && distance(f, prey) <= barracuda.bite + 1e-9) {

@@ -236,9 +236,6 @@ dialog:has(canvas) p { margin:6px 0 }
 dialog .dm-playtest { display:block; margin:8px auto }
 dialog .dm-playtest[hidden] { display:none }
 .coin.crystal { color:#ffb9fc; font-size:clamp(28px,6cqw,60px); -webkit-text-stroke:1px white; text-shadow:0 3px #b31e87,0 0 12px #ff54d2 }
-.hunted { width:14cqw; aspect-ratio:1.4; border:clamp(2px,.4cqw,4px) solid #ffde75;
-  clip-path:polygon(0 0,30% 0,30% 30%,70% 30%,70% 0,100% 0,100% 30%,70% 30%,70% 70%,100% 70%,100% 100%,70% 100%,70% 70%,30% 70%,30% 100%,0 100%,0 70%,30% 70%,30% 30%,0 30%) }
-.hunger { color:white; background:#861e45; border-radius:9px; padding:1px 5px; font-size:clamp(11px,2cqw,17px) }
 .plasma.rapid { filter:hue-rotate(135deg) }
 .plasma.charged { filter:hue-rotate(265deg) drop-shadow(0 0 6px #fba7ff); outline:2px solid #ffdfff }
 @media (orientation:landscape) and (max-height:850px) {

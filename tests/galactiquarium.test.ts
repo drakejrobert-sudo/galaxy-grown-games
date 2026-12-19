@@ -880,3 +880,27 @@ test('last 100 credits can buy prey right before starvation and the rescue still
   assert.equal(s.credits, 50);
   assert.equal(s.status, 'running');
 });
+
+test('Barracuda launches on a straight line, then turns for a Guppy purchased mid-strike', () => {
+  const s = stocked(), hunter = s.fish[2], prey = s.fish[1];
+  Object.assign(hunter, { x: 100, y: 150, hunger: 30 });
+  Object.assign(prey, { x: 560, y: 150, target: { x: 738, y: 150 }, wander: 4 });
+  advance(s, 2);
+  assert.equal(hunter.x, 100);
+  tick(s);
+  const heading = hunter.hunt!.heading;
+  const start = { x: hunter.x, y: hunter.y, preyY: prey.y };
+  Object.assign(prey, { target: { x: 680, y: 530 }, vy: 56 });
+  advance(s, 0.3);
+  assert.ok(prey.y - start.preyY > 10);
+  assert.equal(hunter.hunt!.heading, heading);
+  assert.ok(hunter.x - start.x > 110);
+  assert.ok(Math.abs(hunter.y - start.y - (hunter.x - start.x) * Math.tan(heading)) < 0.01);
+  buy(s, 'fish');
+  const rescue = s.fish.at(-1)!;
+  assert.equal(hunter.hunt!.prey, rescue.id);
+  assert.ok(hunter.hunt!.elapsed > 2);
+  advance(s, 3);
+  assert.ok(s.fish.includes(prey));
+  assert.ok(!s.fish.includes(rescue));
+});

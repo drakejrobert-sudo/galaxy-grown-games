@@ -11,6 +11,7 @@ export const idol = {
 export const barracuda = {
   name: 'Void Barracuda', cost: 1000, growth: [0, 0], speed: 72, chase: 285,
   hungry: 30, warning: 30, starvation: 45, windup: 2, bite: 50,
+  tailBeats: 0.88, burst: 0.45, burstSpeed: 455,
   meal: 50, income: 100, interval: 10, variation: 0,
 };
 export const lasers = [

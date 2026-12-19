@@ -83,3 +83,9 @@ A 180-second simulation used seed 157, Peaceful mode, two adult Guppies and 3,00
 ### Owner playtest
 
 On iPhone and iPad Safari, check the shop in both orientations. Buy a hunter, watch the pink drops, divert a chase during the two-second warning and try two hunters with no Guppies or Idols. Compare the time to afford both upgrades against buying the next part. Test held fire against both enemies, pause, restart and check Peaceful mode. Record reaction time, readability and sound with Silent Mode on and off.
+
+### Barracuda charge refinement after v51
+
+Watch the eyes, body and tail without a timer, prey brackets or hunting message. Check that the two beats read on a phone, the initial lunge follows a straight line and a Guppy bought mid-strike still diverts the hunter. The two-second warning remains.
+
+Chromium 147 with a local credit and hunger fixture verified the unmarked hunt and touch redirect after launch at 390×844, 1180×800 and 568×320. A 60 Hz pose check observed two full tail strokes followed by a tucked glide. Repeating the managed tank simulation above gave 3,500, 3,305 and 3,005 credits with zero, one and three hunters. Physical Safari and owner feedback remain pending.

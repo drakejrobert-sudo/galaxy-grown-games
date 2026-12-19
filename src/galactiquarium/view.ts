@@ -124,14 +124,6 @@ function draw() {
     mark(i++, d, (crystal ? 'coin crystal' : prism ? 'coin prism' : 'coin') + (d.life < 3 ? ' fading' : ''),
       crystal ? '♦' : prism ? '◈' : '★');
   }
-  if (!state.enemy) for (const f of state.fish) {
-    if (state.fish.some(h => h.hunt?.prey === f.id)) mark(i++, f, 'hunted', '');
-    if (f.species === 'barracuda' && f.hunger >= barracuda.hungry) {
-      const cue = f.hunt ? (f.hunt.elapsed + 1e-9 >= barracuda.windup ? '!' : Math.ceil(barracuda.windup - f.hunt.elapsed) + 's')
-        : Math.ceil(barracuda.starvation - f.hunger) + 's';
-      mark(i++, { x: f.x, y: f.y - 42 }, 'hunger', cue);
-    }
-  }
   for (const e of state.effects) mark(i++, { x: e.x, y: Math.max(26, e.y - 72 + 45 * (e.until - state.time)) }, 'effect', e.text);
   i = defense(state, mark, i);
   for (; i < overlay.length; i++) overlay[i].hidden = true;
@@ -200,15 +192,11 @@ function update() {
       : enemy.phase === 'windup' ? 'Jaws opening!' : enemy.phase === 'lunge' ? 'Snapper lunges!' : 'Hold to fire';
     label('feedback', invaderName[enemy.kind] + ' ' + enemy.hp + '/' + invaderHealth(enemy.kind) + ' · ' + tell);
   }
-  else if (state.fish.some(f => f.hunt)) label('feedback', state.fish.length >= guppy.max
-    ? 'Hunting · Tank full!' : state.credits < guppy.cost ? 'Hunting · Collect credits!' : 'Hunting · Buy a Guppy to redirect!');
-  else if (state.fish.some(f => f.species === 'barracuda' && f.hunger >= barracuda.hungry))
-    label('feedback', 'Hungry Barracuda · Buy a Guppy!');
   else if (warning) label('feedback', nextInvader(state) === 'thief'
     ? 'Collect loose stars and prisms before the thief reaches them' : 'Get ready to defend your fish');
   else if (state.time >= feedbackUntil) {
     label('feedback', !state.fish.length ? 'Buy a Star Guppy to restock your reef.'
-      : state.fish.some(f => f.hunger >= species[f.species].warning) ? 'Feed pale fish with drooping fins!'
+      : state.fish.some(f => f.species !== 'barracuda' && f.hunger >= species[f.species].warning) ? 'Feed pale fish with drooping fins!'
       : chow[state.foodTier].symbol + ' ' + chow[state.foodTier].name + ' ' + pellet.price + ' · Collect ★ ' + guppy.income
         + (state.fish.some(f => f.species === 'idol') ? ' / ◈ ' + idol.income : ''));
   }
@@ -266,7 +254,7 @@ function guide(origin: GuideOrigin) {
       <h3>Upgrade &amp; hatch</h3>
       <p>Upgrade Space Flakes to Galactic Pellets (double nutrition), then Nova Pellets (triple nutrition and 6 extra seconds in the water). Raise four adults and buy all three Nova Incubator parts.</p>
       <h3>Feed the hunter</h3>
-      <p>Void Barracudas eat fish, even each other. They hunt after 30 seconds, picking the cheapest species first and then the youngest. Watch for brackets and glowing eyes. Buy a Guppy before the bite to redirect the chase. Once prey runs out, restock within 15 seconds of hunger. Each meal pays 50 credits. Tap pink crystals for 100 each.</p>
+      <p>Void Barracudas eat fish, even each other. They hunt after 30 seconds, picking the cheapest species first and then the youngest. Watch for red eyes and two tail beats before the lunge. Buy a Guppy before the bite to redirect the chase. Once prey runs out, restock within 15 seconds of hunger. Each meal pays 50 credits. Tap pink crystals for 100 each.</p>
       <h3>Defend the reef</h3>
       <p>Upgrade your laser for faster fire, then double damage. Upgrades last one run.</p>
       <p>Hold on an invader to fire. Feeding and shopping pause during attacks. In Prism Grotto you can still tap loose stars and prisms while the Credit Thief is in the tank. Choose Peaceful mode before starting to play without invasions.</p>
